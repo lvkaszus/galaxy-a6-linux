@@ -39,8 +39,10 @@ source: the kernel, the initramfs, and the rootfs.
 
 Full, step-by-step documentation - from identifying your exact device
 variant, through extracting firmware, building the kernel and rootfs, to
-flashing the system - lives in [`docs/`](docs/README.md) and is built with
-MkDocs. To browse it locally:
+flashing the system - is available at **[lvkaszus.github.io/galaxy-a6-linux](https://lvkaszus.github.io/galaxy-a6-linux/)**.
+
+The source for that site lives in [`docs/`](docs/README.md) and is built
+with MkDocs - if you'd rather browse it locally instead:
 
 ```sh
 pip install -r requirements-docs.txt
