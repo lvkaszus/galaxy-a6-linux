@@ -1,0 +1,36 @@
+# Git internals
+.git/
+
+# Editor / IDE
+.vscode/
+.idea/
+*.sublime-*
+.DS_Store
+*.code-workspace
+
+
+# Build artifacts directory
+build/
+
+# Build output directory
+out/
+
+# Toolchains directory
+toolchains/
+
+
+# makepkg artifacts inside the package directories (they appear when makepkg is
+# run without BUILDDIR/PKGDEST). pkg/ can contain the proprietary firmware blobs
+# of galaxy-a6-firmware, so these must never be committed.
+packages/*/pkg/
+packages/*/src/
+packages/*/*.pkg.tar.*
+packages/*/*.log
+
+
+# Documentation build output and tooling
+site/
+.venv/
+venv/
+__pycache__/
+.cache/
