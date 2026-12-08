@@ -1,0 +1,16 @@
+[submodule "external/kernel"]
+	path = external/kernel
+	url = https://github.com/lvkaszus/linux-exynos7870.git
+[submodule "external/packages/busybox"]
+	path = external/packages/busybox
+	url = https://github.com/mirror/busybox.git
+	branch = 1_36_stable
+[submodule "external/packages/e2fsprogs"]
+	path = external/packages/e2fsprogs
+	url = https://git.kernel.org/pub/scm/fs/ext2/e2fsprogs.git
+[submodule "external/tools/dtbtool-exynos"]
+	path = external/tools/dtbtool-exynos
+	url = https://github.com/dsankouski/dtbtool-exynos
+[submodule "external/tools/mkbootimg-osm0sis"]
+	path = external/tools/mkbootimg-osm0sis
+	url = https://github.com/osm0sis/mkbootimg.git
