@@ -1,0 +1,164 @@
+# Site metadata
+site_name: Galaxy A6 Linux
+site_description: Build and installation documentation for the Galaxy A6 Linux BSP
+site_url: https://lvkaszus.github.io/galaxy-a6-linux/
+repo_url: https://github.com/lvkaszus/galaxy-a6-linux
+docs_dir: docs
+
+nav:
+  - Home: README.md
+  - About: about.md
+  - Architecture:
+      - "1. Building and Booting the System": architecture/01-build-and-boot-pipeline.md
+      - "2. Layers of the Running System": architecture/02-runtime-software-stack.md
+  - Status: status.md
+  - Build and install:
+      - 1. Cloning the Project Repository: build-and-install/01-cloning-repository.md
+      - 2. Device Identification: build-and-install/02-device-identification.md
+      - 3. Downloading the Stock Firmware:
+          - 1. Dependencies: build-and-install/03-downloading-stock-firmware/01-dependencies.md
+          - 2. Introduction: build-and-install/03-downloading-stock-firmware/02-introduction.md
+          - 3. Identifying the Required Firmware Version: build-and-install/03-downloading-stock-firmware/03-identifying-required-firmware-version.md
+          - "4. Method 1: samloader-rs": build-and-install/03-downloading-stock-firmware/04-method-1-samloader-rs.md
+          - "5. Method 2: samfw.com": build-and-install/03-downloading-stock-firmware/05-method-2-samfw-com.md
+          - 6. Verifying the Downloaded File: build-and-install/03-downloading-stock-firmware/06-verifying-downloaded-file.md
+          - 7. Preparing the Output Files: build-and-install/03-downloading-stock-firmware/07-preparing-output-files.md
+      - 4. Extracting the WiFi and Bluetooth Blobs:
+          - 1. Dependencies: build-and-install/04-extracting-wifi-bluetooth-blobs/01-dependencies.md
+          - 2. Introduction: build-and-install/04-extracting-wifi-bluetooth-blobs/02-introduction.md
+          - 3. Unpacking the vendor Partition: build-and-install/04-extracting-wifi-bluetooth-blobs/03-unpacking-vendor-partition.md
+          - 4. Extracting the WiFi Blobs: build-and-install/04-extracting-wifi-bluetooth-blobs/04-extracting-wifi-blobs.md
+          - 5. Extracting the Bluetooth Blob: build-and-install/04-extracting-wifi-bluetooth-blobs/05-extracting-bluetooth-blob.md
+          - 6. Preparing the Output Files: build-and-install/04-extracting-wifi-bluetooth-blobs/06-preparing-output-files.md
+      - 5. Building the Linux System:
+          - 1. Build Environment Setup:
+              - "1. Build Tools and Variables": build-and-install/05-building-linux-system/01-build-environment-setup/01-build-tools-and-variables.md
+              - "2. ARM64 Emulation on the Build Host": build-and-install/05-building-linux-system/01-build-environment-setup/02-arm64-emulation-on-build-host.md
+          - 2. Linux Kernel:
+              - "1. Dependencies for Building the Linux Kernel": build-and-install/05-building-linux-system/02-linux-kernel/01-kernel-build-dependencies.md
+              - "2. Choosing a Version and Fetching the Linux Kernel Sources": build-and-install/05-building-linux-system/02-linux-kernel/02-choosing-version-and-fetching-kernel-sources.md
+              - "3. Preparing the Linux Kernel Sources": build-and-install/05-building-linux-system/02-linux-kernel/03-preparing-kernel-sources.md
+              - "4. Linux Kernel Configuration and Build": build-and-install/05-building-linux-system/02-linux-kernel/04-kernel-configuration-and-build.md
+              - "5. The galaxy-a6 Kernel Package": build-and-install/05-building-linux-system/02-linux-kernel/05-galaxy-a6-kernel-package.md
+          - 3. musl Cross-Toolchain for ARM64:
+              - "1. Dependencies for Preparing the musl Cross-Toolchain": build-and-install/05-building-linux-system/03-musl-arm64-cross-toolchain/01-cross-toolchain-dependencies.md
+              - "2. Fetching and Preparing the musl Cross-Toolchain": build-and-install/05-building-linux-system/03-musl-arm64-cross-toolchain/02-fetching-and-preparing-cross-toolchain.md
+          - 4. BusyBox Shell Utilities:
+              - "1. Dependencies for Building the BusyBox Toolset": build-and-install/05-building-linux-system/04-busybox-shell-utilities/01-busybox-build-dependencies.md
+              - "2. Fetching the BusyBox Sources": build-and-install/05-building-linux-system/04-busybox-shell-utilities/02-fetching-busybox-sources.md
+              - "3. The galaxy-a6-busybox Package": build-and-install/05-building-linux-system/04-busybox-shell-utilities/03-galaxy-a6-busybox-package.md
+              - "4. Building the galaxy-a6-busybox Package": build-and-install/05-building-linux-system/04-busybox-shell-utilities/04-building-galaxy-a6-busybox-package.md
+              - "5. [OPTIONAL] Changing the BusyBox Configuration": build-and-install/05-building-linux-system/04-busybox-shell-utilities/05-optional-changing-busybox-configuration.md
+          - 5. e2fsprogs ext4 Filesystem Tools:
+              - "1. Dependencies for Building the e2fsprogs Toolset": build-and-install/05-building-linux-system/05-e2fsprogs-ext4-tools/01-e2fsprogs-build-dependencies.md
+              - "2. Fetching the e2fsprogs Sources": build-and-install/05-building-linux-system/05-e2fsprogs-ext4-tools/02-fetching-e2fsprogs-sources.md
+              - "3. The galaxy-a6-e2fsprogs Package": build-and-install/05-building-linux-system/05-e2fsprogs-ext4-tools/03-galaxy-a6-e2fsprogs-package.md
+              - "4. Building the galaxy-a6-e2fsprogs Package": build-and-install/05-building-linux-system/05-e2fsprogs-ext4-tools/04-building-galaxy-a6-e2fsprogs-package.md
+          - 6. Initial RAM Filesystem (initramfs):
+              - "1. Stage 1 Directory Structure": build-and-install/05-building-linux-system/06-initramfs/01-stage1-directory-structure.md
+              - "2. Stage 1 Scripts": build-and-install/05-building-linux-system/06-initramfs/02-stage1-scripts.md
+              - "3. Stage 1 Configuration": build-and-install/05-building-linux-system/06-initramfs/03-stage1-configuration.md
+              - "4. The galaxy-a6-stage1 Package": build-and-install/05-building-linux-system/06-initramfs/04-galaxy-a6-stage1-package.md
+              - "5. Building the galaxy-a6-stage1 Package": build-and-install/05-building-linux-system/06-initramfs/05-building-galaxy-a6-stage1-package.md
+          - 7. dtbtool-exynos Device Tree Blob Tool:
+              - "1. Dependencies for Building the dtbtool-exynos Tool": build-and-install/05-building-linux-system/07-dtbtool-exynos/01-dtbtool-exynos-build-dependencies.md
+              - "2. Fetching the dtbtool-exynos Sources": build-and-install/05-building-linux-system/07-dtbtool-exynos/02-fetching-dtbtool-exynos-sources.md
+              - "3. The galaxy-a6-dtbtool-exynos Package": build-and-install/05-building-linux-system/07-dtbtool-exynos/03-galaxy-a6-dtbtool-exynos-package.md
+              - "4. Building the galaxy-a6-dtbtool-exynos Package": build-and-install/05-building-linux-system/07-dtbtool-exynos/04-building-galaxy-a6-dtbtool-exynos-package.md
+          - 8. mkbootimg-osm0sis Boot Image Assembly Tool:
+              - "1. Dependencies for Building the mkbootimg-osm0sis Tool": build-and-install/05-building-linux-system/08-mkbootimg-osm0sis/01-mkbootimg-osm0sis-build-dependencies.md
+              - "2. Fetching the mkbootimg-osm0sis Sources": build-and-install/05-building-linux-system/08-mkbootimg-osm0sis/02-fetching-mkbootimg-osm0sis-sources.md
+              - "3. The galaxy-a6-mkbootimg Package": build-and-install/05-building-linux-system/08-mkbootimg-osm0sis/03-galaxy-a6-mkbootimg-package.md
+              - "4. Building the galaxy-a6-mkbootimg Package": build-and-install/05-building-linux-system/08-mkbootimg-osm0sis/04-building-galaxy-a6-mkbootimg-package.md
+          - 9. Boot Image:
+              - "1. Boot Image Components": build-and-install/05-building-linux-system/09-boot-image/01-boot-image-components.md
+              - "2. Boot Image Parameters": build-and-install/05-building-linux-system/09-boot-image/02-boot-image-parameters.md
+              - "3. The galaxy-a6-update-bootimg Script": build-and-install/05-building-linux-system/09-boot-image/03-galaxy-a6-update-bootimg-script.md
+              - "4. The pacman Hook": build-and-install/05-building-linux-system/09-boot-image/04-pacman-hook.md
+              - "5. The galaxy-a6-bootimg Package": build-and-install/05-building-linux-system/09-boot-image/05-galaxy-a6-bootimg-package.md
+              - "6. Testing the Boot Image Assembly": build-and-install/05-building-linux-system/09-boot-image/06-testing-boot-image-assembly.md
+          - 10. System Packages:
+              - "1. Project Packages Overview": build-and-install/05-building-linux-system/10-system-packages/01-project-packages-overview.md
+              - "2. The WiFi and Bluetooth Firmware Package": build-and-install/05-building-linux-system/10-system-packages/02-wifi-bluetooth-firmware-package.md
+              - "3. The System Services and Configuration Package": build-and-install/05-building-linux-system/10-system-packages/03-system-services-and-configuration-package.md
+              - "4. The base and audio Meta-Packages": build-and-install/05-building-linux-system/10-system-packages/04-base-and-audio-meta-packages.md
+              - "5. Verifying All Packages": build-and-install/05-building-linux-system/10-system-packages/05-verifying-all-packages.md
+          - 11. Arch Linux ARM Rootfs:
+              - "1. Dependencies for Building the Rootfs Image": build-and-install/05-building-linux-system/11-rootfs-arch-linux-arm/01-rootfs-build-dependencies.md
+              - "2. Fetching and Verifying the Arch Linux ARM Base Image": build-and-install/05-building-linux-system/11-rootfs-arch-linux-arm/02-fetching-and-verifying-base-image.md
+              - "3. Unpacking the Base Image": build-and-install/05-building-linux-system/11-rootfs-arch-linux-arm/03-unpacking-base-image.md
+              - "4. Preparing the chroot": build-and-install/05-building-linux-system/11-rootfs-arch-linux-arm/04-preparing-chroot.md
+              - "5. Updating the System and Installing Packages in the chroot": build-and-install/05-building-linux-system/11-rootfs-arch-linux-arm/05-updating-system-and-installing-packages-in-chroot.md
+              - "6. System Configuration in the chroot": build-and-install/05-building-linux-system/11-rootfs-arch-linux-arm/06-system-configuration-in-chroot.md
+              - "7. Rebuilding the Stage 2 initramfs": build-and-install/05-building-linux-system/11-rootfs-arch-linux-arm/07-rebuilding-stage2-initramfs.md
+              - "8. Removing Unneeded Packages and Files": build-and-install/05-building-linux-system/11-rootfs-arch-linux-arm/08-removing-unneeded-packages-and-files.md
+              - "9. Leaving and Safely Unmounting the chroot": build-and-install/05-building-linux-system/11-rootfs-arch-linux-arm/09-leaving-and-safely-unmounting-chroot.md
+              - "10. Building the rootfs.img Image": build-and-install/05-building-linux-system/11-rootfs-arch-linux-arm/10-building-rootfs-img.md
+              - "11. Preparing the Output Files": build-and-install/05-building-linux-system/11-rootfs-arch-linux-arm/11-preparing-output-files.md
+              - "12. Verifying the Collected Files": build-and-install/05-building-linux-system/11-rootfs-arch-linux-arm/12-verifying-collected-files.md
+          - 12. TWRP Flashable Zip:
+              - "1. Preparing the Files": build-and-install/05-building-linux-system/12-twrp-flashable-zip/01-preparing-files.md
+              - "2. Building the Zip": build-and-install/05-building-linux-system/12-twrp-flashable-zip/02-building-zip.md
+              - "3. Verifying the Zip Contents": build-and-install/05-building-linux-system/12-twrp-flashable-zip/03-verifying-zip-contents.md
+              - "4. Moving the Zip to the Output Files": build-and-install/05-building-linux-system/12-twrp-flashable-zip/04-moving-zip-to-output-files.md
+      - 6. Flashing the System to the Phone:
+          - "1. Preparing the Device for Flashing": build-and-install/06-flashing-the-system/01-preparing-device-for-flashing.md
+          - "2. Dependencies and Files to Flash": build-and-install/06-flashing-the-system/02-dependencies-and-files-to-flash.md
+          - "3. Flashing the BOOT and RECOVERY Images": build-and-install/06-flashing-the-system/03-flashing-boot-and-recovery-images.md
+          - "4. Flashing the System to the USERDATA Partition": build-and-install/06-flashing-the-system/04-flashing-system-to-userdata-partition.md
+          - "5. First Boot of the Linux System": build-and-install/06-flashing-the-system/05-first-boot-of-linux-system.md
+          - "6. Cleaning Up the build Directory": build-and-install/06-flashing-the-system/06-cleaning-up-build-directory.md
+  - System administration:
+      - "1. Introduction to System Administration": system-administration/01-overview.md
+      - "2. Updating the System": system-administration/02-updating-the-system.md
+      - "3. Audio Configuration": system-administration/03-audio-configuration.md
+      - "4. Changing the Stage 1 Configuration Without Rebuilding the Package": system-administration/04-changing-stage1-configuration.md
+  - Troubleshooting:
+      - "1. Working Around a KG State Lock When OEM Unlocking Is Unavailable": troubleshooting/01-kg-state-oem-unlock-bypass.md
+      - "2. Returning to Stock Firmware": troubleshooting/02-returning-to-stock-firmware.md
+  - Frequently Asked Questions (FAQ): faq.md
+  - Roadmap: roadmap.md
+  - Credits: credits.md
+
+theme:
+  name: material
+  language: en
+  logo: assets/logo.png
+  # Dark theme by default, with a toggle to switch to light
+  palette:
+    - scheme: slate
+      primary: light blue
+      accent: orange
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - scheme: default
+      primary: light blue
+      accent: orange
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.sections   # group chapters in the left sidebar
+    - navigation.indexes    # use a folder's README.md as its section page
+    - navigation.top        # back to top button
+    - navigation.footer     # previous/next page links
+    - navigation.path       # breadcrumbs above the title
+    - toc.follow            # highlight the current heading in the right sidebar
+    - search.suggest        # suggestions while typing
+    - search.highlight      # highlight matches on the opened page
+    - content.code.copy     # copy button on code blocks
+
+plugins:
+  - search:
+      lang: en
+
+extra_css:
+  - stylesheets/extra.css
+
+markdown_extensions:
+  - toc:
+      permalink: true
+  - tables
+  - pymdownx.superfences
+  - md_in_html

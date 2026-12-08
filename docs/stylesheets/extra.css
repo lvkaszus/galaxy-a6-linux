@@ -1,0 +1,146 @@
+/* Material's default content column tops out at 61rem (~976px) regardless
+   of screen width - widen it so larger screenshots/image rows have more
+   room to breathe. */
+.md-grid {
+  max-width: 90rem;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 0.15em 0.75em;
+  border-radius: 1em;
+  font-weight: 600;
+  font-size: 0.85em;
+  white-space: nowrap;
+  color: #ffffff;
+}
+
+.status-ok {
+  background-color: #2e7d32;
+}
+
+.status-bad {
+  background-color: #c62828;
+}
+
+.status-partial {
+  background-color: #ef6c00;
+}
+
+.status-planned {
+  background-color: #1565c0;
+}
+
+.status-unknown {
+  background-color: #616161;
+}
+
+/* Simple, fixed-order process overview grids (no auto-layout engine, so the
+   tile order is always exactly the markup order). */
+.flow-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin: 1.5em 0;
+}
+
+.flow-row {
+  display: grid;
+  gap: 15px;
+}
+
+.flow-row-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.flow-row-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.img-row {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 15px;
+  margin: 1.5em 0;
+  flex-wrap: wrap;
+}
+
+.img-row img {
+  max-width: 100%;
+  height: auto;
+}
+
+.flow-tile {
+  background-color: #1793d1;
+  color: #ffffff;
+  border-radius: 0.5em;
+  padding: 1em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-weight: 600;
+  aspect-ratio: 16 / 9;
+}
+
+/* Bigger navbar logo, closer to the site title next to it. */
+.md-header__button.md-logo {
+  margin: 0.2rem 0 0.2rem 0.4rem;
+  padding: 0;
+}
+
+.md-header__button.md-logo img {
+  height: 2.2rem;
+  width: auto;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
+.md-header__title {
+  margin-left: 0.4rem;
+}
+
+/* Home page hero logo: swap variant with the light/dark toggle, no JS. */
+.hero-logo-dark {
+  display: none;
+}
+
+[data-md-color-scheme="slate"] .hero-logo-light {
+  display: none;
+}
+
+[data-md-color-scheme="slate"] .hero-logo-dark {
+  display: inline;
+}
+
+/* Darker "obsidian" dark theme, crisp white light theme (instead of
+   Material's default muted grey-blue dark / slightly off-white light). */
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #0e1116;
+  --md-default-bg-color--light: #14171d;
+  --md-default-bg-color--lighter: #1a1e25;
+  --md-default-bg-color--lightest: #22262e;
+  --md-footer-bg-color: #0a0c10;
+  --md-footer-bg-color--dark: #07090c;
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #ffffff;
+}
+
+/* Header/tabs bar normally uses the colorful "primary" palette color -
+   flatten it to match the rest of the page in each theme, so the whole
+   thing reads as one uniform surface instead of a colored bar on top.
+   Done on the header/tabs elements directly (not the --md-primary-fg-color
+   variable itself), because that variable is also reused elsewhere, e.g.
+   for the current/active navigation item's text color. */
+[data-md-color-scheme="slate"] .md-header,
+[data-md-color-scheme="slate"] .md-tabs {
+  background-color: #14171d;
+}
+
+[data-md-color-scheme="default"] .md-header,
+[data-md-color-scheme="default"] .md-tabs {
+  background-color: #ffffff;
+  color: #000000;
+}
