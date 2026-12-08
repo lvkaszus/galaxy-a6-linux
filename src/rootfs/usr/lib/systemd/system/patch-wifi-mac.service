@@ -1,0 +1,13 @@
+[Unit]
+Description=Patch the WiFi NVRAM placeholder MAC with the real one from /efs before brcmfmac loads
+DefaultDependencies=no
+After=systemd-remount-fs.service
+Before=systemd-udev-trigger.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/patch-wifi-mac
+
+[Install]
+WantedBy=multi-user.target

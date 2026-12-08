@@ -1,0 +1,65 @@
+#!/bin/sh
+
+# Patch the brcmfmac NVRAM macaddr using the device's actual WiFi MAC from
+# the EFS partition. This runs before udev loads the driver, so brcmfmac gets
+# the correct address on its first load without any re-probing. The script
+# compares the existing NVRAM value with the one from EFS and only updates it
+# when they differ. If the values already match, it leaves the file untouched.
+# If anything here fails, brcmfmac still loads normally and simply keeps the
+# NVRAM as it is.
+
+NVRAM_FILE="/lib/firmware/brcm/brcmfmac43456-sdio.txt"
+
+log() {
+    echo "patch-wifi-mac: $*"
+}
+
+skip() {
+    log "$*"
+    exit 0
+}
+
+current_mac="$(sed -n 's/^macaddr=//p' "$NVRAM_FILE" 2>/dev/null | tr 'A-F' 'a-f')"
+
+# udev has not created /dev/disk/by-partlabel yet at this point of the boot,
+# so look the partition up through sysfs, which the kernel fills in by itself.
+efs_dev=""
+for uevent in /sys/class/block/*/uevent; do
+    if grep -qx 'PARTNAME=EFS' "$uevent" 2>/dev/null; then
+        efs_dev="/dev/$(basename "$(dirname "$uevent")")"
+        break
+    fi
+done
+
+[ -n "$efs_dev" ] || skip "no EFS partition found"
+
+mnt="$(mktemp -d /run/patch-wifi-mac.XXXXXX)" || skip "cannot create a temporary directory"
+real_mac=""
+
+if mount -t ext4 -o ro "$efs_dev" "$mnt" 2>/dev/null; then
+    real_mac="$(tr 'A-F' 'a-f' < "$mnt/wifi/.mac.info" 2>/dev/null)"
+    umount "$mnt"
+else
+    log "cannot mount $efs_dev"
+fi
+
+rmdir "$mnt"
+
+[ -n "$real_mac" ] || skip "no WiFi MAC found in EFS"
+
+printf '%s\n' "$real_mac" | grep -Eq '^([0-9a-f]{2}:){5}[0-9a-f]{2}$' ||
+    skip "invalid WiFi MAC in EFS: $real_mac"
+
+# A device address must be a unicast one and not all zeros. Otherwise leave
+# the NVRAM alone, brcmfmac then picks a random address by itself.
+[ $(( 0x${real_mac%%:*} & 1 )) -eq 0 ] || skip "WiFi MAC in EFS is not unicast: $real_mac"
+[ "$real_mac" != "00:00:00:00:00:00" ] || skip "WiFi MAC in EFS is all zeros"
+
+[ "$real_mac" != "$current_mac" ] || skip "NVRAM already has $real_mac"
+
+if sed -i "s/^macaddr=.*/macaddr=$real_mac/" "$NVRAM_FILE"; then
+    log "NVRAM macaddr changed from ${current_mac:-unset} to $real_mac"
+else
+    log "cannot write $NVRAM_FILE"
+    exit 1
+fi

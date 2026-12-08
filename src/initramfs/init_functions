@@ -1,0 +1,760 @@
+#!/bin/sh
+# shellcheck shell=ash disable=SC1091
+
+
+# =============================================================================
+# Linux for Samsung Galaxy A6 2018 - Stage 1 Init Functions
+# =============================================================================
+#
+# This file contains the core helper functions used by /init during Stage 1
+# boot of the mainline Linux kernel on the Samsung Galaxy A6 2018
+# (SM-A600FN, codename: a6lte).
+#
+# It provides all essential early-boot logic required before switch_root,
+# including filesystem setup, USB gadget initialization, networking, logging,
+# and Stage 2 initramfs handling.
+#
+#
+# Main Responsibilities:
+#   - Mount and prepare core virtual filesystems (/proc, /sys, /dev, /run, configfs)
+#   - Centralized logging system with console, file, and dmesg output
+#   - USB Gadget initialization via ConfigFS (NCM/RNDIS) for recovery networking
+#   - DHCP server startup (udhcpd) for USB network mode
+#   - Optional telnet server for emergency remote shell
+#   - Kernel command line parsing (rd.stage1.* overrides)
+#   - Root filesystem device resolution (UUID=/LABEL=/direct path)
+#   - Stage 2 initramfs unpacking, preparation, and switch_root execution
+#
+#
+# Used By:
+#   /init - the main Stage 1 boot script for early userspace.
+#
+#
+# Project:       Galaxy A6 Linux
+# Repository:    https://github.com/lvkaszus/galaxy-a6-linux
+# License:       MIT
+#
+# Created:       December 12, 2025
+# Author:        @lvkaszus
+#
+# Version:       1.0.0
+#
+# =============================================================================
+
+
+# =============================================
+# Configuration
+# =============================================
+
+# Boot variables (default Stage 1 behaviour, overridden by stage1_config or rd.stage1.*)
+INITRAMFS_EMERGENCY_SHELL=1
+INITRAMFS_USB_NETWORKING=1
+INITRAMFS_DHCP_SERVER=1
+INITRAMFS_TELNET_SERVER=1
+INITRAMFS_ROOT_PARTITION="LABEL=linux-rootfs"
+INITRAMFS_STAGE2_DEFAULT_IMAGE_PATH="/boot/initramfs-galaxy-a6.img"
+INITRAMFS_STAGE2_FALLBACK_IMAGE_PATH="/boot/initramfs-galaxy-a6-fallback.img"
+
+
+# ConfigFS root for USB gadget definitions
+CONFIGFS_ROOT="/config/usb_gadget"
+
+# Name of the USB gadget instance under ConfigFS
+USB_GADGET_NAME="g1"
+
+# IPv4 addressing for USB recovery network (host <-> PC)
+DHCP_SERVER_IP="10.0.6.1"
+DHCP_CLIENT_IP="10.0.6.2"
+
+# USB Device identifiers
+USB_VENDOR_ID="0x1D6B"    # Linux Foundation
+USB_PRODUCT_ID="0x0104"   # Multifunction Composite Gadget
+USB_SERIAL="initramfs"
+USB_MANUFACTURER="Samsung"
+USB_PRODUCT_NAME="Samsung Galaxy A6 2018"
+
+
+# =============================================
+# Logging
+# =============================================
+
+log() {
+	local level="$1"; shift
+	local msg
+	msg="[$(date +%H:%M:%S)] galaxy-a6-linux-initramfs - Stage 1 [$level]: $*"
+
+	# Log to console (visible on tty0 / serial during early boot)
+	echo "$msg" > /dev/console 2>&1
+
+	# Log to kernel ring buffer (shows up in dmesg with proper severity)
+	case "$level" in
+		ERROR)   echo "<3>$msg" > /dev/kmsg 2>/dev/null ;;
+		WARNING) echo "<4>$msg" > /dev/kmsg 2>/dev/null ;;
+		INFO)    echo "<6>$msg" > /dev/kmsg 2>/dev/null ;;
+		DEBUG)   echo "<7>$msg" > /dev/kmsg 2>/dev/null ;;
+		*)       echo "<6>$msg" > /dev/kmsg 2>/dev/null ;;
+	esac
+}
+
+# =============================================
+# System Setup
+# =============================================
+
+mount_core_filesystems() {
+	log "INFO" "Mounting core filesystems..."
+	
+	mount -t proc -o nodev,noexec,nosuid proc /proc 2>/dev/null || 
+		log "WARNING" "failed to mount /proc !"
+	
+	mount -t sysfs -o nodev,noexec,nosuid sysfs /sys 2>/dev/null || 
+		log "WARNING" "failed to mount /sys !"
+	
+	mount -t devtmpfs -o mode=0755,nosuid dev /dev 2>/dev/null || 
+		log "WARNING" "failed to mount /dev !"
+	
+	mount -t tmpfs -o nosuid,nodev,mode=0755 run /run 2>/dev/null || 
+		log "WARNING" "failed to mount /run !"
+	
+	# ConfigFS for USB gadgets
+	mkdir -p /config 2>/dev/null
+	mount -t configfs -o nodev,noexec,nosuid configfs /config 2>/dev/null || 
+		log "WARNING" "failed to mount configfs !"
+	
+	# PTY support for telnet
+	mkdir -p /dev/pts 2>/dev/null
+	mount -t devpts devpts /dev/pts 2>/dev/null
+	
+	# File descriptor symlinks
+	ln -sf /proc/self/fd /dev/fd 2>/dev/null
+	ln -sf /proc/self/fd/0 /dev/stdin 2>/dev/null
+	ln -sf /proc/self/fd/1 /dev/stdout 2>/dev/null
+	ln -sf /proc/self/fd/2 /dev/stderr 2>/dev/null
+}
+
+# Parse custom rd.stage1.* kernel parameters and override defaults
+#
+# shellcheck disable=SC2013
+parse_kernel_cmdline() {
+	local p
+	
+	for p in $(cat /proc/cmdline); do
+		case "$p" in
+			rd.stage1.shell|rd.stage1.shell=1) INITRAMFS_EMERGENCY_SHELL=1 ;;
+			rd.stage1.shell=0) INITRAMFS_EMERGENCY_SHELL=0 ;;
+			
+			rd.stage1.usbnet|rd.stage1.usbnet=1) INITRAMFS_USB_NETWORKING=1 ;;
+			rd.stage1.usbnet=0) INITRAMFS_USB_NETWORKING=0 ;;
+			
+			rd.stage1.dhcp|rd.stage1.dhcp=1) INITRAMFS_DHCP_SERVER=1 ;;
+			rd.stage1.dhcp=0) INITRAMFS_DHCP_SERVER=0 ;;
+			
+			rd.stage1.telnet|rd.stage1.telnet=1) INITRAMFS_TELNET_SERVER=1 ;;
+			rd.stage1.telnet=0) INITRAMFS_TELNET_SERVER=0 ;;
+			
+			rd.stage1.root=*)
+				INITRAMFS_ROOT_PARTITION="${p#*=}"
+				;;
+
+			rd.stage1.stage2.imagefile=*)
+				INITRAMFS_STAGE2_DEFAULT_IMAGE_PATH="${p#*=}"
+				;;
+			rd.stage1.stage2.imagefile.fallback=*)
+				INITRAMFS_STAGE2_FALLBACK_IMAGE_PATH="${p#*=}"
+				;;
+		esac
+	done
+}
+
+# Resolve INITRAMFS_ROOT_PARTITION (UUID=/LABEL=/device path) to a real /dev node
+resolve_root_device() {
+	case "$INITRAMFS_ROOT_PARTITION" in
+		UUID=* )
+			local uuid="${INITRAMFS_ROOT_PARTITION#UUID=}"
+			local uuid_dev
+			uuid_dev=$(blkid | grep "UUID=\"$uuid\"" | sed 's/:.*//' | head -n1 2>/dev/null)
+			[ -n "$uuid_dev" ] && echo "$uuid_dev" && return 0
+			;;
+		LABEL=* )
+			local label="${INITRAMFS_ROOT_PARTITION#LABEL=}"
+			local label_dev
+			label_dev=$(blkid | grep "LABEL=\"$label\"" | sed 's/:.*//' | head -n1 2>/dev/null)
+			[ -n "$label_dev" ] && echo "$label_dev" && return 0
+			;;
+		* )
+			[ -b "$INITRAMFS_ROOT_PARTITION" ] && echo "$INITRAMFS_ROOT_PARTITION" && return 0
+			;;
+	esac
+
+	log "INFO" "trying default root filesystem LABEL=linux-rootfs ..."
+	blkid | grep 'LABEL="linux-rootfs"' | sed 's/:.*//' | head -n1 2>/dev/null || return 1
+}
+
+# =============================================
+# USB Device Controller
+# =============================================
+
+detect_usb_controller() {
+	local udc_device=""
+	
+	log "INFO" "detecting USB Device Controller (UDC) ..."
+
+	# Auto-detect first available UDC
+	for udc in /sys/class/udc/*; do
+		if [ -e "$udc" ]; then
+			udc_device=$(basename "$udc")
+			log "INFO" "USB Device Controller found: $udc_device"
+			break
+		fi
+	done
+	
+	if [ -z "$udc_device" ]; then
+		log "ERROR" "no USB Device Controller (UDC) found in /sys/class/udc/ !"
+		return 1
+	fi
+
+	echo "$udc_device"
+}
+
+activate_usb_gadget() {
+	local udc_device
+	
+	log "INFO" "activating USB Gadget ..."
+	
+	udc_device="$(detect_usb_controller)" || {
+		log "ERROR" "USB Gadget activation failed - no controller detected !"
+		return 1
+	}
+
+	# Deactivate Gadget if already active
+	if [ -f "$CONFIGFS_ROOT/$USB_GADGET_NAME/UDC" ] && [ -n "$(cat "$CONFIGFS_ROOT/$USB_GADGET_NAME/UDC" 2>/dev/null)" ]; then
+		log "WARNING" "USB Gadget is already active on $(cat "$CONFIGFS_ROOT/$USB_GADGET_NAME/UDC") ! - deactivating ..."
+		echo "" > "$CONFIGFS_ROOT/$USB_GADGET_NAME/UDC" 2>/dev/null
+	fi
+	
+	# Activate Gadget
+	log "INFO" "binding USB Gadget to controller $udc_device ..."
+	echo "$udc_device" > "$CONFIGFS_ROOT/$USB_GADGET_NAME/UDC" 2>/dev/null || {
+		log "ERROR" "failed to bind USB Gadget to $udc_device !"
+		return 1
+	}
+	
+	log "INFO" "USB Gadget successfully activated on $udc_device"
+}
+
+# =============================================
+# USB Gadget Configuration (ConfigFS)
+# =============================================
+
+setup_usb_gadget_configfs() {
+	local gadget_path="$CONFIGFS_ROOT/$USB_GADGET_NAME"
+	
+	# Verify ConfigFS is available
+	[ -d "$CONFIGFS_ROOT" ] || {
+		log "ERROR" "ConfigFS not available, skipping USB Gadget setup !"
+		return 1
+	}
+	
+	# Verify UDC exists
+	[ -n "$(detect_usb_controller)" ] || {
+		log "ERROR" "no USB Gadget controller detected !"
+		return 1
+	}
+	
+	log "INFO" "configuring USB Gadget via ConfigFS ..."
+	
+	# Create Gadget directory
+	mkdir -p "$gadget_path" 2>/dev/null
+	
+	# Set USB descriptors
+	echo "$USB_VENDOR_ID" > "$gadget_path/idVendor" 2>/dev/null
+	log "INFO" "USB Gadget - Vendor ID: $USB_VENDOR_ID ($gadget_path/idVendor)"
+
+	echo "$USB_PRODUCT_ID" > "$gadget_path/idProduct" 2>/dev/null
+	log "INFO" "USB Gadget - Product ID: $USB_PRODUCT_ID ($gadget_path/idProduct)"
+
+	# Create English strings (0x409)
+	mkdir -p "$gadget_path/strings/0x409" 2>/dev/null
+	echo "$USB_MANUFACTURER" > "$gadget_path/strings/0x409/manufacturer" 2>/dev/null
+	echo "$USB_PRODUCT_NAME" > "$gadget_path/strings/0x409/product" 2>/dev/null
+	echo "$USB_SERIAL" > "$gadget_path/strings/0x409/serialnumber" 2>/dev/null
+	log "INFO" "USB Gadget - Manufacturer: $USB_MANUFACTURER ($gadget_path/strings/0x409/manufacturer)"
+	log "INFO" "USB Gadget - Product Name: $USB_PRODUCT_NAME ($gadget_path/strings/0x409/product)"
+	log "INFO" "USB Gadget - Serial Number: $USB_SERIAL ($gadget_path/strings/0x409/serialnumber)"
+	
+	# Create network function (try preferred, fallback to RNDIS)
+	log "INFO" "attempting to create USB Gadget network function ..."
+	local net_function="ncm.usb0"
+	if ! mkdir -p "$gadget_path/functions/$net_function" 2>/dev/null; then
+		log "WARNING" "NCM not available ! falling back to RNDIS"
+
+		net_function="rndis.usb0"
+		mkdir -p "$gadget_path/functions/$net_function" 2>/dev/null || {
+			log "ERROR" "failed to create network function !"
+			return 1
+		}
+	fi
+	
+	# Create configuration
+	log "INFO" "creating new USB Gadget configuration ..."
+	mkdir -p "$gadget_path/configs/c.1/strings/0x409" 2>/dev/null
+	echo "usbnet" > "$gadget_path/configs/c.1/strings/0x409/configuration" 2>/dev/null
+	
+	# Link function to configuration
+	log "INFO" "linking USB Gadget network function ..."
+	ln -sf "$gadget_path/functions/$net_function" \
+		"$gadget_path/configs/c.1/" 2>/dev/null || {
+		log "ERROR" "failed to link network function !"
+		return 1
+	}
+
+	activate_usb_gadget
+}
+
+# =============================================
+# USB Networking
+# =============================================
+
+initialize_usb_network() {
+	# Protect against double‑initialization if init is re‑entered
+	local marker="/tmp/.usb_network_initialized"
+	
+	if [ "$INITRAMFS_USB_NETWORKING" -ne 1 ]; then
+		log "INFO" "USB Networking disabled by kernel cmdline or boot configuration file (rd.stage1.usbnet=$INITRAMFS_USB_NETWORKING) - skipping ..."
+		return 0
+	fi
+
+	if [ -f "$marker" ]; then
+		log "INFO" "USB Networking already initialized - skipping ..."
+		return 0
+	fi
+	
+	log "INFO" "initializing USB Networking ..."
+	
+	if [ ! -d /sys/class/udc ] || ! ls /sys/class/udc/* >/dev/null 2>&1; then
+		log "ERROR" "USB Gadget not supported (no UDC found - ensure libcomposite is built into the kernel)"
+		return 1
+	fi
+	
+	log "INFO" "attempting configfs setup ..."
+	if ! setup_usb_gadget_configfs; then
+		log "ERROR" "USB Gadget ConfigFS setup failed !"
+		return 1
+	fi
+	
+	touch "$marker"
+	log "INFO" "USB Networking initialized successfully"
+}
+
+# =============================================
+# DHCP Server
+# =============================================
+
+detect_usb_interface() {
+	local iface=""
+	local gadget_path="$CONFIGFS_ROOT/$USB_GADGET_NAME"
+	
+	log "INFO" "detecting USB network interface ..."
+	
+	# Try to read interface name from ConfigFS
+	if [ -f "$gadget_path/UDC" ] && [ -n "$(cat "$gadget_path/UDC")" ]; then
+		iface=$(cat "$gadget_path/functions/ncm.usb0/ifname" 2>/dev/null || \
+				cat "$gadget_path/functions/rndis.usb0/ifname" 2>/dev/null)
+		if [ -n "$iface" ]; then
+			log "INFO" "USB interface from ConfigFS: $iface"
+		fi
+	fi
+	
+	# Fallback: try common interface names
+	#
+	# Note: existence is checked via /sys/class/net (read-only), NOT by
+	# attempting to assign an IP with ifconfig - doing the latter would
+	# have the side effect of actually configuring the first *any*
+	# matching interface, even if it turned out to be the wrong one.
+	if [ -z "$iface" ]; then
+		log "INFO" "configfs interface detection failed ! probing common names ..."
+		for candidate in rndis0 usb0 eth0; do
+			# if ifconfig "$candidate" "$DHCP_SERVER_IP" 2>/dev/null; then
+			if [ -e "/sys/class/net/$candidate" ]; then
+				iface="$candidate"
+				log "INFO" "USB interface found via probing: $iface"
+				break
+			fi
+		done
+	fi
+	
+	if [ -z "$iface" ]; then
+		log "ERROR" "no USB network interface detected !"
+		return 1
+	fi
+
+	echo "$iface"
+}
+
+start_dhcp_server() {
+	# Skip if already running
+	if pidof udhcpd >/dev/null; then
+		log "INFO" "udhcpd DHCP server already running - skipping ..."
+		return 0
+	fi
+
+	if [ "$INITRAMFS_DHCP_SERVER" -ne 1 ]; then
+		log "INFO" "DHCP server disabled by kernel command line or boot configuration file (rd.stage1.dhcp=$INITRAMFS_DHCP_SERVER) - skipping ..."
+		return 0
+	fi
+	
+	log "INFO" "starting BusyBox udhcpd DHCP server (${DHCP_SERVER_IP} -> ${DHCP_CLIENT_IP}) ..."
+	
+	# Detect USB network interface
+	local usb_iface
+	usb_iface=$(detect_usb_interface) || {
+		log "ERROR" "DHCP server start failed - no USB network interface !"
+		ip link 2>/dev/null || log "ERROR" "ip link command failed !"
+		return 1
+	}
+	
+	log "INFO" "configuring interface $usb_iface with IP $DHCP_SERVER_IP ..."
+	ifconfig "$usb_iface" "$DHCP_SERVER_IP" up 2>/dev/null || {
+		log "ERROR" "failed to configure interface $usb_iface!"
+		return 1
+	}
+
+	log "INFO" "preparing DHCP lease file at /tmp/udhcpd.leases ..."
+	touch /tmp/udhcpd.leases || {
+		log "ERROR" "failed to create lease file !"
+		return 1
+	}
+
+	log "INFO" "generating DHCP server configuration at /etc/udhcpd.conf ..."
+	cat > /etc/udhcpd.conf <<-EOF
+		# BusyBox udhcpd config for USB recovery networking
+		interface $usb_iface
+		start $DHCP_CLIENT_IP
+		end $DHCP_CLIENT_IP
+		option subnet 255.255.255.0
+		option router $DHCP_SERVER_IP
+		option lease 86400
+		lease_file /tmp/udhcpd.leases
+		pidfile /tmp/udhcpd.pid
+	EOF
+	
+	if [ ! -f /etc/udhcpd.conf ]; then
+		log "ERROR" "failed to create /etc/udhcpd.conf !"
+		return 1
+	fi
+
+
+	udhcpd /etc/udhcpd.conf &
+	UDHCPD_PID=$!
+
+	timeout=10
+	while [ $timeout -gt 0 ]; do
+		if kill -0 "$UDHCPD_PID" 2>/dev/null; then
+			log "INFO" "udhcpd started successfully on $usb_iface (PID=$UDHCPD_PID)"
+			return 0
+		fi
+		timeout=$((timeout - 1))
+		sleep 0.1
+	done
+
+	log "ERROR" "failed to start udhcpd (process $UDHCPD_PID not running after timeout)!"
+	return 1
+}
+
+# =============================================
+# Telnet Server
+# =============================================
+
+# Telnet server for emergency remote shell over USB (debug only, no auth!)
+start_telnetd() {
+	if [ "$INITRAMFS_TELNET_SERVER" -ne 1 ]; then
+		log "INFO" "telnet server disabled by kernel command line or boot configuration file (rd.stage1.telnet=$INITRAMFS_TELNET_SERVER) - skipping ..."
+		return 0
+	fi
+
+	if [ "$INITRAMFS_EMERGENCY_SHELL" -ne 1 ]; then
+		log "INFO" "telnet server cannot be started when the emergency shell is disabled (rd.stage1.shell=$INITRAMFS_EMERGENCY_SHELL) - skipping ..."
+		return 0
+	fi
+
+	log "INFO" "starting telnetd on 0.0.0.0:23 ..."
+	
+	telnetd -l /bin/sh -F -p 23 &
+	TELNETD_PID=$!
+
+	timeout=10
+	while [ $timeout -gt 0 ]; do
+		if kill -0 "$TELNETD_PID" 2>/dev/null; then
+			log "INFO" "telnetd started successfully (PID=$TELNETD_PID, WARNING: no authentication!)"
+			return 0
+		fi
+		timeout=$((timeout - 1))
+		sleep 0.1
+	done
+
+	log "ERROR" "failed to start telnetd (process $TELNETD_PID not running after timeout)!"
+	return 1
+}
+
+# =============================================
+# Stage 2 Initial RAM Disk
+# =============================================
+
+# Clean up Stage 2 target: unmount tmpfs and remove directory
+cleanup_stage2_target() {
+	local target="$1"
+
+	if mountpoint -q "$target"; then
+		umount "$target" || log "WARNING" "failed to umount $target (target may be busy) !"
+	fi
+
+	rm -rf "$target"
+}
+
+# Finds the byte offset where the real compressed cpio starts in a Stage 2
+# initramfs image, skipping any leading "early cpio" archive mkinitcpio may
+# prepend (e.g. for keyboard/consolefont hooks) by walking its newc headers
+# entry by entry - a plain gzip magic scan would wrongly match a compressed
+# file stored inside that early cpio itself (e.g. a console keymap).
+find_compressed_cpio_offset() {
+	local image_path="$1"
+	local offset=0
+	local byte magic namesize filesize header_len
+
+	while :; do
+		# Skip zero padding mkinitcpio may insert after the early cpio trailer
+		byte=$(dd if="$image_path" bs=1 skip="$offset" count=1 2>/dev/null | hexdump -v -e '1/1 "%02x"')
+
+		if [ "$byte" = "00" ]; then
+			offset=$((offset + 1))
+			continue
+		fi
+
+		magic=$(dd if="$image_path" bs=1 skip="$offset" count=6 2>/dev/null)
+		[ "$magic" != "070701" ] && break
+
+		# shellcheck disable=SC3052
+		namesize=$((16#$(dd if="$image_path" bs=1 skip=$((offset + 94)) count=8 2>/dev/null)))
+		# shellcheck disable=SC3052
+		filesize=$((16#$(dd if="$image_path" bs=1 skip=$((offset + 54)) count=8 2>/dev/null)))
+
+		header_len=$(( ((110 + namesize + 3) / 4) * 4 ))
+		offset=$(( offset + header_len + ((filesize + 3) / 4) * 4 ))
+	done
+
+	echo "$offset"
+}
+
+# Unpack Stage 2 initramfs image into tmpfs at specified target
+unpack_stage2_initramfs() {
+	local image_path="$1"
+	local target="$2"
+
+	if [ -z "$image_path" ] || [ ! -f "$image_path" ]; then
+		log "ERROR" "Stage 2 initramfs image not found: $image_path !"
+		return 1
+	fi
+
+	log "INFO" "preparing tmpfs for Stage 2 initramfs at $target ..."
+	mkdir -p "$target"
+
+	if ! mountpoint -q "$target"; then
+		mount -t tmpfs -o rw,nodev,nosuid tmpfs "$target" || {
+			log "ERROR" "failed to mount tmpfs at $target !"
+			return 1
+		}
+	fi
+
+	log "INFO" "unpacking Stage 2 initramfs image ($image_path -> $target) ..."
+	(
+		cd "$target" || exit 1
+
+		local offset
+		offset=$(find_compressed_cpio_offset "$image_path")
+
+		if [ "$offset" = "0" ]; then
+			log "INFO" "detected pure gzip initramfs"
+			zcat "$image_path" | cpio -idmu || exit 1
+		else
+			log "INFO" "detected initramfs with early cpio (gzip at offset $offset)"
+			tail -c +$((offset + 1)) "$image_path" | zcat | cpio -idmu || exit 1
+		fi
+	) || {
+		log "ERROR" "failed to unpack Stage 2 initramfs image: $image_path !"
+		cleanup_stage2_target "$target"
+		return 1
+	}
+
+	if [ ! -x "$target/init" ] && [ ! -x "$target/sbin/init" ]; then
+		log "ERROR" "no init found in Stage 2 initramfs tmpfs ($target/init or $target/sbin/init) !"
+		cleanup_stage2_target "$target"
+		return 1
+	fi
+
+	log "INFO" "Stage 2 initramfs unpacked successfully to $target"
+	return 0
+}
+
+# Boots Stage 2 initramfs by unpacking it, preparing its environment, injecting root parameters and switching root into it.
+boot_stage2_initramfs() {
+	local mode="$1"
+	local image_path
+	local target
+
+	case "$mode" in
+		primary)
+			image_path="/sysroot$INITRAMFS_STAGE2_DEFAULT_IMAGE_PATH"
+			target="/stage2-primary"
+			;;
+		fallback)
+			image_path="/sysroot$INITRAMFS_STAGE2_FALLBACK_IMAGE_PATH"
+			target="/stage2-fallback"
+			;;
+		plain)
+			;;
+		*)
+			log "ERROR" "unsupported Stage 2 initramfs mode: $mode (use: primary|fallback|plain) !"
+			return 1
+			;;
+	esac
+
+
+	if [ "$mode" = "plain" ]; then
+		log "INFO" "trying plain boot from /sysroot (no Stage 2 initramfs) ..."
+		
+		local plain_init="init"
+		[ ! -x "/sysroot/$plain_init" ] && plain_init="sbin/init"
+
+		if [ ! -x "/sysroot/$plain_init" ]; then
+			log "ERROR" "no init found in rootfs (/sysroot/init or /sysroot/sbin/init) !"
+		
+			return 1
+		fi
+		
+		log "INFO" "switching directly to rootfs init (init: $plain_init) ..."
+
+		# /init ignores these signals (see its trap '' up top) and exec() keeps
+		# that ignore state - reset it here, or the next init won't get them.
+		trap - HUP INT QUIT TERM PIPE
+
+		exec switch_root /sysroot "$plain_init"
+	fi
+
+
+	log "INFO" "trying $mode Stage 2 initramfs from image: $image_path (target: $target) ..."
+
+	# Just in case, we clean up after any previous attempts in the same target
+	cleanup_stage2_target "$target"
+
+	if ! unpack_stage2_initramfs "$image_path" "$target"; then
+		log "ERROR" "$mode Stage 2 initramfs failed ! - cleaning up target $target ..."
+		cleanup_stage2_target "$target"
+		return 1
+	fi
+
+	log "INFO" "Stage 2 initramfs ready at $target ..."
+
+	log "INFO" "preparing virtual filesystems in Stage 2 initramfs ($target) ..."
+
+
+	# /proc, /sys, and /dev are already mounted in the current initramfs - leave them as they are
+	# switch_root will automatically move these mountpoints into the target root
+
+
+	# Making sure that /run and /dev/pts exist in Stage 2
+	mkdir -p "$target/run" "$target/dev/pts"
+
+	# Set up devpts in Stage 2 (if the Stage 2 init hasn't done it)
+	mount -t devpts devpts "$target/dev/pts" 2>/dev/null || \
+		log "WARNING" "failed to mount devpts on $target/dev/pts - pty may not work correctly !"
+
+	case "$INITRAMFS_ROOT_PARTITION" in
+		UUID=*|LABEL=*)
+			STAGE2_ROOT_PATH="$INITRAMFS_ROOT_PARTITION"
+			;;
+		*)
+			STAGE2_ROOT_PATH="$ROOT_DEV"
+			;;
+	esac
+
+	log "INFO" "injecting root=\"$STAGE2_ROOT_PATH\" into Stage 2 config ($target/config) ..."
+	printf 'root="%s"\n' "$STAGE2_ROOT_PATH" >> "$target/config"
+
+	log "INFO" "moving /sysroot into Stage 2 initramfs ($target/sysroot) ..."
+	mkdir -p "$target/sysroot"
+	mount --move /sysroot "$target/sysroot" || {
+		log "ERROR" "failed to move /sysroot into $target/sysroot !"
+		return 1
+	}
+
+	local stage2_init="init"
+	[ ! -x "$target/$stage2_init" ] && stage2_init="sbin/init"
+
+	if [ ! -x "$target/$stage2_init" ]; then
+		log "ERROR" "no init found in Stage 2 ($target/init or $target/sbin/init) !"
+
+		return 1
+	fi
+
+	log "INFO" "found init at: $stage2_init"
+	log "INFO" "switching to $mode Stage 2 initramfs with root device $STAGE2_ROOT_PATH (init: $stage2_init) ..."
+
+	# See the "plain" branch above for why this is needed before exec()
+	trap - HUP INT QUIT TERM PIPE
+
+	exec switch_root "$target" "$stage2_init"
+}
+
+# =============================================
+# Emergency Shell
+# =============================================
+
+# Drop into interactive rescue shell with full Stage 1 diagnostics
+emergency_shell() {
+	if [ "$INITRAMFS_EMERGENCY_SHELL" -ne 1 ]; then
+		halt_forever
+	fi
+	
+	echo ""
+	echo ""
+	echo "====================================================="
+	echo "Bailing out. You are on your own now. Good luck."
+	echo "====================================================="
+	echo ""
+	echo "Boot Arguments:"
+	echo "  rd.stage1.shell                     = '$INITRAMFS_EMERGENCY_SHELL'"
+	echo "  rd.stage1.usbnet                    = '$INITRAMFS_USB_NETWORKING'"
+	echo "  rd.stage1.dhcp                      = '$INITRAMFS_DHCP_SERVER'"
+	echo "  rd.stage1.telnet                    = '$INITRAMFS_TELNET_SERVER'"
+	echo ""
+	echo "Root:"
+	echo "  rd.stage1.root                      = '$INITRAMFS_ROOT_PARTITION'"
+	echo "  (resolved device)                   = '$(resolve_root_device 2>/dev/null || echo '- FAILED ! -')'"
+	echo "  rd.stage1.stage2.imagefile          = '$INITRAMFS_STAGE2_DEFAULT_IMAGE_PATH'"
+	echo "  rd.stage1.stage2.imagefile.fallback = '$INITRAMFS_STAGE2_FALLBACK_IMAGE_PATH'"
+	
+	echo ""
+	echo "Devices (blkid):"
+	blkid
+	echo ""
+	echo ""
+
+	# Same reason as boot_stage2_initramfs() - otherwise this shell couldn't
+	# even Ctrl+C anything, defeating the point of an emergency shell.
+	trap - HUP INT QUIT TERM PIPE
+
+	exec /bin/sh -l
+}
+
+# =============================================
+# Permanent Halt
+# =============================================
+
+# Hard stop when emergency shell is disabled (user must hard‑reboot the phone)
+halt_forever() {
+	echo s > /proc/sysrq-trigger 2>/dev/null || true
+
+	log "ERROR" "emergency shell disabled by kernel command line or boot configuration file (rd.stage1.shell=$INITRAMFS_EMERGENCY_SHELL) !"
+	log "ERROR" "CPU Halted ! - hold Volume Down (-) + Power Button for 15 seconds to force reboot"
+
+	halt
+}

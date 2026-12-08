@@ -1,0 +1,102 @@
+#!/sbin/sh
+
+# TWRP flashable zip - streams rootfs.img.gz from this zip through gunzip
+# straight onto the USERDATA partition (no intermediate copy on disk/tmpfs),
+# then reads USERDATA back and compares its checksum against the one built
+# into the zip, before telling the user it's safe to reboot. rootfs.img is
+# gzipped so this zip fits under adb sideload's 2GiB size limit.
+
+OUTFD=$2
+ZIPFILE="$3"
+
+ui_print() {
+    # printf, not echo - busybox ash's echo interprets backslashes by
+    # default, which would mangle the ASCII art banner below.
+    until [ "$1" = "" ]; do
+        printf '%s\n' "ui_print $1" >> "/proc/self/fd/$OUTFD"
+        printf '%s\n' "ui_print" >> "/proc/self/fd/$OUTFD"
+        shift
+    done
+}
+
+abort() {
+    ui_print "$1"
+    exit 1
+}
+
+ui_print ' '
+# Tux art: cowsay -f tux
+ui_print '+-------------+        .--.'
+ui_print '|             |       |o_o |'
+ui_print '|   Samsung   |       |:_/ |'
+# shellcheck disable=SC1003 # trailing \ is real art content, not an escape typo
+ui_print '|   Exynos    |      //   \ \'
+ui_print '|    7870     |     (|     | )'
+# shellcheck disable=SC1003 # trailing \ is real art content, not an escape typo
+ui_print '|             |    /'\''\_   _/`\'
+ui_print '+-------------+    \___)=(___/'
+ui_print ' '
+ui_print 'Galaxy A6 Linux - rootfs.img Flasher'
+ui_print ' '
+ui_print 'Made with <3 by Lukasz Lebiedzinski (@lvkaszus)'
+ui_print ' '
+ui_print 'GitHub: https://github.com/lvkaszus/galaxy-a6-linux'
+ui_print ' '
+
+PARTITION=""
+for candidate in /dev/block/platform/*/by-name/USERDATA /dev/block/bootdevice/by-name/USERDATA /dev/block/by-name/USERDATA; do
+    if [ -e "$candidate" ]; then
+        PARTITION="$candidate"
+        break
+    fi
+done
+
+[ -n "$PARTITION" ] || abort "ERROR: USERDATA partition not found via by-name! Aborting."
+ui_print "USERDATA partition: $PARTITION"
+
+WORK_DIR=/tmp/galaxy-a6-rootfs-flash
+rm -rf "$WORK_DIR"
+mkdir -p "$WORK_DIR"
+
+unzip -o "$ZIPFILE" rootfs.img.size rootfs.img.sha256 -d "$WORK_DIR" >/dev/null 2>&1
+[ -f "$WORK_DIR/rootfs.img.size" ] || abort "ERROR: rootfs.img.size missing from zip! Aborting."
+[ -f "$WORK_DIR/rootfs.img.sha256" ] || abort "ERROR: rootfs.img.sha256 missing from zip! Aborting."
+
+IMG_SIZE=$(cat "$WORK_DIR/rootfs.img.size")
+EXPECTED_SUM=$(awk '{print $1}' "$WORK_DIR/rootfs.img.sha256")
+PARTITION_SIZE=$(blockdev --getsize64 "$PARTITION")
+
+ui_print "rootfs.img size: $IMG_SIZE bytes"
+ui_print "USERDATA size: $PARTITION_SIZE bytes"
+
+# Plain shell/busybox `[ -le ]` compares via strtol() into a (sometimes
+# 32-bit) long, which overflows well below these byte counts - awk's
+# double-precision float math has no such limit for integers this size.
+awk -v a="$IMG_SIZE" -v b="$PARTITION_SIZE" 'BEGIN { exit (a <= b) ? 0 : 1 }' \
+    || abort "ERROR: rootfs.img is larger than the USERDATA partition! Aborting."
+
+ui_print " "
+ui_print "Writing rootfs.img to USERDATA, this will take a few minutes..."
+
+unzip -p "$ZIPFILE" rootfs.img.gz | gunzip -c | dd of="$PARTITION" bs=4M conv=fsync 2>>/tmp/recovery.log
+DD_STATUS=$?
+rm -rf "$WORK_DIR"
+
+[ "$DD_STATUS" -eq 0 ] || abort "ERROR: dd failed (exit code $DD_STATUS)! Aborting."
+
+ui_print "Write finished, verifying checksum..."
+
+# Same overflow risk as above - $(( )) shell arithmetic instead of awk here
+# could silently wrap on a 32-bit build and read back the wrong block count.
+BLOCK_COUNT=$(awk -v s="$IMG_SIZE" 'BEGIN { printf "%d", (s + 4194303) / 4194304 }')
+ACTUAL_SUM=$(dd if="$PARTITION" bs=4M count="$BLOCK_COUNT" 2>/dev/null | head -c "$IMG_SIZE" | sha256sum | awk '{print $1}')
+
+if [ "$ACTUAL_SUM" != "$EXPECTED_SUM" ]; then
+    abort "ERROR: USERDATA checksum does not match rootfs.img from the zip! DO NOT reboot the device - try flashing the zip again."
+fi
+
+ui_print " "
+ui_print "Checksum matches - rootfs.img was written correctly."
+ui_print "Done!"
+
+exit 0

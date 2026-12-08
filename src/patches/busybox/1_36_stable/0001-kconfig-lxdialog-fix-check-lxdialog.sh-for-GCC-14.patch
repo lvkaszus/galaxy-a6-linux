@@ -1,0 +1,50 @@
+From a8d1cf1df0bb74f337e96d384d58264b12aaab70 Mon Sep 17 00:00:00 2001
+From: =?utf-8?q?=C5=81ukasz=20Lebiedzi=C5=84ski?= <github@lvkasz.us>
+Date: Mon, 6 Jul 2026 19:53:17 +0200
+Subject: [PATCH] kconfig/lxdialog: fix check-lxdialog.sh for GCC 14+
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+check-lxdialog.sh attempted to compile a minimal program in order to
+check for the presence of the ncurses library. The main() function in
+that test had no return type specified, which used to be just a
+warning for a very long time. With the arrival of GCC 14,
+-Wimplicit-int was promoted to an error by default.
+
+This resulted in failing compilation of the test program, while the
+script assumed that it was the missing ncurses library that was to
+blame, though the library was actually installed properly.
+
+Solved by:
+- Adding an explicit return type (int) to the test main()
+- Removing 2>/dev/null redirection from the test compilation step, in
+  order to avoid masking possible issues with the actual ncurses
+  library
+
+BusyBox issue URL: https://bugs.busybox.net/show_bug.cgi?id=16186
+
+Signed-off-by: Łukasz Lebiedziński <github@lvkasz.us>
+---
+ scripts/kconfig/lxdialog/check-lxdialog.sh | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/scripts/kconfig/lxdialog/check-lxdialog.sh b/scripts/kconfig/lxdialog/check-lxdialog.sh
+index 5075ebf2d..c644d1d48 100755
+--- a/scripts/kconfig/lxdialog/check-lxdialog.sh
++++ b/scripts/kconfig/lxdialog/check-lxdialog.sh
+@@ -45,9 +45,9 @@ trap "rm -f $tmp" 0 1 2 3 15
+ 
+ # Check if we can link to ncurses
+ check() {
+-        $cc -x c - -o $tmp 2>/dev/null <<'EOF'
++        $cc -x c - -o $tmp <<'EOF'
+ #include CURSES_LOC
+-main() {}
++int main() { return 0; }
+ EOF
+ 	if [ $? != 0 ]; then
+ 	    echo " *** Unable to find the ncurses libraries or the"       1>&2
+-- 
+2.55.0
+

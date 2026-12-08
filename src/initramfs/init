@@ -1,0 +1,139 @@
+#!/bin/busybox sh
+# shellcheck disable=SC1091
+
+
+# =============================================================================
+# Linux for Samsung Galaxy A6 2018 - Stage 1 Init Script (Initial RAM Disk)
+# =============================================================================
+#
+# Primary Stage 1 init process for the early userspace environment used to boot
+# the mainline Linux kernel on Samsung Galaxy A6 2018 (SM-A600FN, codename: a6lte).
+#
+# This script initializes the first-stage initramfs environment, sets up USB
+# recovery networking, discovers the root filesystem, mounts it, and finally
+# transitions into Stage 2 initramfs or directly into the root filesystem.
+#
+#
+# Responsibilities:
+#   - Load helper functions and boot configuration
+#   - Set up BusyBox utilities
+#   - Mount core virtual filesystems (proc, sys, dev, run)
+#   - Parse rd.stage1.* kernel parameters
+#   - Initialize USB Gadget networking over ConfigFS
+#   - Start DHCP server and telnet recovery shell (optional)
+#   - Detect and mount the root filesystem (UUID/LABEL/device)
+#   - Load and boot Stage 2 initramfs (primary → fallback → plain rootfs)
+#
+#
+# Project:       Galaxy A6 Linux
+# Repository:    https://github.com/lvkaszus/galaxy-a6-linux
+# License:       MIT
+#
+# Author:        @lvkaszus
+# Created:       December 12, 2025
+#
+# Version:       1.0.0
+#
+# =============================================================================
+
+
+trap '' 1 2 3 15  TERM INT HUP QUIT PIPE
+
+set -a
+
+. ./init_functions
+[ -f ./stage1_config ] && . ./stage1_config
+
+export PATH=/bin:/sbin
+
+
+/bin/busybox --install -s /bin
+
+
+mount_core_filesystems
+parse_kernel_cmdline
+
+
+initialize_usb_network
+start_dhcp_server
+start_telnetd
+
+
+# Resolve root device from cmdline or boot configuration file (or use default LABEL=linux-rootfs)
+ROOT_DEV="$(resolve_root_device || true)"
+
+# Wait for root device (max 30s)
+log "INFO" "waiting for root device (up to 30s)..."
+TIMEOUT=30
+while [ $TIMEOUT -gt 0 ] && [ -z "$(resolve_root_device)" ]; do
+	sleep 1
+	TIMEOUT=$((TIMEOUT - 1))
+done
+
+ROOT_DEV="$(resolve_root_device || true)"
+
+if [ -z "$ROOT_DEV" ]; then
+	log "ERROR" "root device timeout! (rd.stage1.root=$INITRAMFS_ROOT_PARTITION $ROOT_DEV)"
+	emergency_shell
+fi
+
+if [ ! -b "$ROOT_DEV" ]; then
+	log "ERROR" "$ROOT_DEV not found!"
+	emergency_shell
+fi
+
+# Check and repair root filesystem
+if command -v e2fsck >/dev/null 2>&1; then
+	log "INFO" "checking filesystem on $ROOT_DEV ..."
+
+	e2fsck -p "$ROOT_DEV"
+	FSCK_RET=$?
+
+	# fail only on serious errors (bitmask technique)
+	if [ $((FSCK_RET & (4|8|16|32|128))) -ne 0 ]; then
+		log "ERROR" "filesystem check failed (exit code $FSCK_RET)!"
+		emergency_shell
+	fi
+
+	if [ $((FSCK_RET & 1)) -ne 0 ]; then
+		log "WARNING" "filesystem errors corrected"
+	fi
+
+	if [ $((FSCK_RET & 2)) -ne 0 ]; then
+		log "WARNING" "filesystem errors corrected, reboot recommended"
+	fi
+
+else
+	log "WARNING" "e2fsck not found in initramfs, skipping filesystem check"
+	log "WARNING" "filesystem errors may cause boot failure ! rebuild Stage 1 initramfs with e2fsprogs support !"
+fi
+
+# Mount root filesystem
+mkdir -p /sysroot
+log "INFO" "mounting root $ROOT_DEV read-only (Stage 2 will run from RAM) ..."
+mount -o ro "$ROOT_DEV" /sysroot || {
+	log "ERROR" "mount root failed !"
+	emergency_shell
+}
+
+
+log "INFO" "attempting to load Stage 2 primary initramfs from root filesystem $ROOT_DEV (/sysroot$INITRAMFS_STAGE2_DEFAULT_IMAGE_PATH) ..."
+
+boot_stage2_initramfs primary || {
+	log "WARNING" "primary Stage 2 initramfs failed, trying fallback ..."
+
+	boot_stage2_initramfs fallback || {
+		log "WARNING" "fallback Stage 2 initramfs failed, trying plain boot ..."
+
+		boot_stage2_initramfs plain || {
+			log "ERROR" "plain boot without Stage 2 initramfs failed ! falling back to emergency shell ..."
+
+			emergency_shell
+		}
+	}
+}
+
+log "ERROR" "Stage 2 initramfs boot failed or image missing !"
+
+
+emergency_shell

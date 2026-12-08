@@ -1,0 +1,11 @@
+[Unit]
+Description=Set the Bluetooth address from the WiFi MAC in /efs
+After=bluetooth.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/set-bt-address
+
+[Install]
+WantedBy=multi-user.target

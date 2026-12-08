@@ -1,0 +1,11 @@
+[Unit]
+Description=Kill leftover Stage 1 initramfs helper daemons (telnetd, udhcpd)
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/bin/pkill -9 -x telnetd
+ExecStart=-/usr/bin/pkill -9 -x udhcpd
+
+[Install]
+WantedBy=multi-user.target

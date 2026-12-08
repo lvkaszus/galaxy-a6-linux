@@ -1,0 +1,4 @@
+#GALAXY-A6-LINUX-ROOTFS-FLASH
+#
+# Dummy file - all the real logic lives in update-binary (a plain shell
+# script, not real edify). DO NOT CHANGE.

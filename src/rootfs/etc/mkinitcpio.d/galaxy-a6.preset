@@ -1,0 +1,13 @@
+# mkinitcpio preset file for the 'galaxy-a6' kernel package.
+#
+# The pacman hook of mkinitcpio copies the kernel to the ALL_kver path and builds
+# the images below after every install or upgrade of that package. Stage 1
+# looks for exactly these two file names in /boot.
+
+ALL_kver="/boot/vmlinuz-galaxy-a6"
+
+PRESETS=('default' 'fallback')
+
+default_image="/boot/initramfs-galaxy-a6.img"
+
+fallback_image="/boot/initramfs-galaxy-a6-fallback.img"

@@ -1,0 +1,14 @@
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/lib/modules/*/vmlinuz
+Target = usr/lib/modules/*/dtb/exynos/exynos7870-a6lte.dtb
+Target = usr/lib/galaxy-a6/stage1/*
+Target = usr/lib/galaxy-a6/bin/*
+Target = etc/galaxy-a6/bootimg.conf
+
+[Action]
+Description = Building the boot image of the Galaxy A6...
+When = PostTransaction
+Exec = /usr/bin/galaxy-a6-update-bootimg

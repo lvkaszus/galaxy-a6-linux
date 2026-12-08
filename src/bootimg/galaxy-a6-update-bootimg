@@ -1,0 +1,128 @@
+#!/bin/sh
+
+# Assembles the boot image of the Samsung Galaxy A6 2018 from the installed
+# packages (kernel, device tree, Stage 1 files and tools) and, when it runs on
+# the phone itself, writes it to the BOOT partition.
+#
+# Usage: galaxy-a6-update-bootimg [--no-flash]
+#
+# The image is always written to /boot/galaxy-a6-boot.img (the previous one is
+# kept as /boot/galaxy-a6-boot.img.old). It is written to the BOOT partition
+# only when this runs on the phone, so building a rootfs on another machine
+# (in a chroot) only produces the file.
+#
+# GALAXY_A6_ROOT can point to another root directory, it is prepended to every
+# path (used for tests and for builds outside the phone, never flashes).
+
+set -eu
+
+R="${GALAXY_A6_ROOT:-}"
+CONF="$R/etc/galaxy-a6/bootimg.conf"
+STAGE1_ROOT="$R/usr/lib/galaxy-a6/stage1/root"
+TOOLS="$R/usr/lib/galaxy-a6/bin"
+OUT="$R/boot/galaxy-a6-boot.img"
+
+log() {
+	echo "galaxy-a6-bootimg: $*"
+}
+
+die() {
+	log "ERROR: $*"
+	exit 1
+}
+
+flash=1
+[ "${1:-}" = "--no-flash" ] && flash=0
+
+[ -r "$CONF" ] || die "missing $CONF"
+# shellcheck disable=SC1090
+. "$CONF"
+
+# The newest installed kernel (by version), the one the modules belong to.
+kdir=$(for d in "$R"/usr/lib/modules/*/; do
+	[ -f "${d}vmlinuz" ] && echo "$d"
+done | sort -V | tail -n 1)
+[ -n "$kdir" ] || die "no kernel found in $R/usr/lib/modules"
+
+dtb="${kdir}dtb/exynos/$DTB_NAME"
+[ -f "$dtb" ] || die "missing device tree $dtb"
+[ -x "$STAGE1_ROOT/init" ] || die "Stage 1 files not found in $STAGE1_ROOT"
+[ -x "$STAGE1_ROOT/bin/busybox" ] || die "missing busybox in $STAGE1_ROOT/bin"
+for t in dtbtool-exynos mkbootimg; do
+	[ -x "$TOOLS/$t" ] || die "missing $TOOLS/$t"
+done
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+log "building the boot image for kernel $(basename "$kdir") ..."
+
+# Stage 1 initramfs: every Stage 1 package installs into this one tree.
+(cd "$STAGE1_ROOT" && find . | LC_ALL=C sort | cpio -o -H newc --quiet) | gzip -9 > "$tmp/ramdisk.cpio.gz"
+gzip -t "$tmp/ramdisk.cpio.gz" || die "the Stage 1 initramfs is not a valid gzip file"
+
+# Device tree image, only the DTB of this phone goes into it.
+mkdir "$tmp/dtb"
+cp "$dtb" "$tmp/dtb/"
+"$TOOLS/dtbtool-exynos" -o "$tmp/dtbh.img" -s "$PAGE_SIZE" -d "$tmp/dtb/" > /dev/null \
+	|| die "dtbtool-exynos failed"
+
+"$TOOLS/mkbootimg" \
+	--kernel "${kdir}vmlinuz" \
+	--ramdisk "$tmp/ramdisk.cpio.gz" \
+	--dt "$tmp/dtbh.img" \
+	--base "$KERNEL_BASE" \
+	--kernel_offset "$KERNEL_OFFSET" \
+	--ramdisk_offset "$RAMDISK_OFFSET" \
+	--second_offset "$SECOND_OFFSET" \
+	--tags_offset "$TAGS_OFFSET" \
+	--pagesize "$PAGE_SIZE" \
+	--header_version "$HEADER_VERSION" \
+	--cmdline "$CMDLINE" \
+	-o "$tmp/boot.img" || die "mkbootimg failed"
+
+[ "$(head -c 8 "$tmp/boot.img")" = "ANDROID!" ] || die "the result is not an Android boot image"
+size=$(wc -c < "$tmp/boot.img")
+
+mkdir -p "$(dirname "$OUT")"
+[ -f "$OUT" ] && cp -p "$OUT" "$OUT.old"
+cp "$tmp/boot.img" "$OUT.new"
+mv "$OUT.new" "$OUT"
+log "wrote $OUT ($size bytes)"
+
+[ "$flash" -eq 1 ] || { log "not writing to the BOOT partition (--no-flash)"; exit 0; }
+[ -z "$R" ] || { log "GALAXY_A6_ROOT is set, not writing to the BOOT partition"; exit 0; }
+
+# Write to the BOOT partition only on the phone itself.
+compatible=""
+[ -r /proc/device-tree/compatible ] && compatible=$(tr '\0' ' ' < /proc/device-tree/compatible)
+case "$compatible" in
+	*samsung,a6lte*) ;;
+	*)
+		log "this is not a Galaxy A6, the BOOT partition is left untouched"
+		exit 0
+		;;
+esac
+
+dev=""
+for u in /sys/class/block/*/uevent; do
+	if grep -qx "PARTNAME=$BOOT_PARTITION_NAME" "$u"; then
+		n="${u%/uevent}"
+		dev="/dev/${n##*/}"
+		break
+	fi
+done
+[ -b "$dev" ] || die "partition $BOOT_PARTITION_NAME not found, the image was not written"
+
+part_size=$(blockdev --getsize64 "$dev")
+[ "$size" -le "$part_size" ] || die "the image ($size bytes) is larger than $dev ($part_size bytes), it was not written"
+
+log "writing the image to $dev ..."
+dd if="$OUT" of="$dev" bs=1M conv=fsync 2> /dev/null \
+	|| die "writing to $dev failed, DO NOT reboot before this is fixed, the previous image is $OUT.old"
+
+want=$(sha256sum < "$OUT" | cut -d' ' -f1)
+got=$(dd if="$dev" bs=1M iflag=count_bytes count="$size" 2> /dev/null | sha256sum | cut -d' ' -f1)
+[ "$want" = "$got" ] || die "verification of $dev failed, DO NOT reboot before this is fixed, the previous image is $OUT.old"
+
+log "boot image written to $dev and verified"

@@ -1,0 +1,65 @@
+#!/bin/sh
+# shellcheck shell=ash disable=SC1091
+
+
+# =============================================================================
+# Linux for Samsung Galaxy A6 2018 - Stage 1 Boot Configuration
+# =============================================================================
+#
+# This file defines all early-boot configuration parameters used by Stage 1
+# initramfs on the Samsung Galaxy A6 2018 (SM-A600FN, codename: a6lte).
+#
+# These settings control core boot behavior, including emergency shell,
+# USB networking mode, DHCP & telnet availability, root filesystem selection,
+# and Stage 2 initramfs image paths.
+#
+#
+# Main Responsibilities:
+#   - Provide centralized configuration for all Stage 1 init scripts
+#   - Enable or disable optional recovery/diagnostic services
+#   - Define the root filesystem source (UUID/LABEL/device path)
+#   - Specify primary and fallback Stage 2 initramfs image locations
+#   - Expose settings globally for parsing overrides from kernel cmdline
+#
+#
+# Used By:
+#   /init – main Stage 1 boot script
+#   /init_functions – helper library for filesystem, logging, networking, etc.
+#
+#
+# Project:       Galaxy A6 Linux
+# Repository:    https://github.com/lvkaszus/galaxy-a6-linux
+# License:       MIT
+#
+# Created:       December 12, 2025
+# Author:        @lvkaszus
+#
+# Version:       1.0.0
+#
+# =============================================================================
+
+
+# =============================================
+# Boot Configuration Variables
+# =============================================
+
+# Emergency Shell on failure (0=disabled, 1=enabled)
+export INITRAMFS_EMERGENCY_SHELL=1
+
+
+# USB Networking stack (0=disabled, 1=enabled)
+export INITRAMFS_USB_NETWORKING=1
+
+# DHCP Server for USB Network (0=disabled, 1=enabled)
+export INITRAMFS_DHCP_SERVER=1
+
+# Telnet Server for Remote Shell (0=disabled, 1=enabled)
+export INITRAMFS_TELNET_SERVER=1
+
+
+# Root Partition (UUID=, LABEL=, or /dev/path)
+export INITRAMFS_ROOT_PARTITION="LABEL=linux-rootfs"
+
+# Stage 2 initramfs image file paths to extract and boot from
+export INITRAMFS_STAGE2_DEFAULT_IMAGE_PATH="/boot/initramfs-galaxy-a6.img"
+export INITRAMFS_STAGE2_FALLBACK_IMAGE_PATH="/boot/initramfs-galaxy-a6-fallback.img"

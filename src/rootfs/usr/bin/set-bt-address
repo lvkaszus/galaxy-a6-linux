@@ -1,0 +1,80 @@
+#!/bin/sh
+
+# Set the public Bluetooth address of the BCM4345C5 controller. The chip has no
+# address of its own and comes up with a placeholder, which leaves the
+# controller unconfigured. The address is the real WiFi MAC from the EFS
+# partition plus one, so it is unique per device and the same on every boot.
+# If the controller or the MAC cannot be found, this script does nothing and
+# leaves the controller as it is.
+
+skip() {
+    echo "set-bt-address: $*"
+    exit 0
+}
+
+# Wait for the controller, it is registered a moment after hci_uart loads.
+hci=""
+i=0
+while [ "$i" -lt 30 ]; do
+    for dir in /sys/class/bluetooth/hci[0-9]*; do
+        if [ -e "$dir" ]; then
+            hci="${dir##*/hci}"
+            break 2
+        fi
+    done
+    sleep 1
+    i=$((i + 1))
+done
+
+[ -n "$hci" ] || skip "no controller found"
+
+# Only an unconfigured controller needs an address. The kernel does not answer
+# "info" for such a controller, so ask for its configuration instead.
+btmgmt --index "$hci" config 2>/dev/null | grep -q 'missing options:.*public-address' ||
+    skip "hci$hci does not need an address"
+
+efs_dev=""
+for uevent in /sys/class/block/*/uevent; do
+    if grep -qx 'PARTNAME=EFS' "$uevent" 2>/dev/null; then
+        efs_dev="/dev/$(basename "$(dirname "$uevent")")"
+        break
+    fi
+done
+
+[ -n "$efs_dev" ] || skip "no EFS partition found"
+
+mnt="$(mktemp -d /run/set-bt-address.XXXXXX)" || skip "cannot create a temporary directory"
+wifi_mac=""
+
+if mount -t ext4 -o ro "$efs_dev" "$mnt" 2>/dev/null; then
+    wifi_mac="$(tr 'A-F' 'a-f' < "$mnt/wifi/.mac.info" 2>/dev/null)"
+    umount "$mnt"
+fi
+
+rmdir "$mnt"
+
+printf '%s\n' "$wifi_mac" | grep -Eq '^([0-9a-f]{2}:){5}[0-9a-f]{2}$' ||
+    skip "no valid WiFi MAC in EFS"
+
+# A device address must be a unicast one and not all zeros.
+[ $(( 0x${wifi_mac%%:*} & 1 )) -eq 0 ] || skip "WiFi MAC $wifi_mac is not unicast"
+[ "$wifi_mac" != "00:00:00:00:00:00" ] || skip "WiFi MAC is all zeros"
+
+bt_mac="$(printf '%012x' $(( 0x$(printf '%s' "$wifi_mac" | tr -d ':') + 1 )) | sed 's/../&:/g; s/:$//')"
+
+# The kernel refuses a new address while it still has the controller powered
+# on after its setup, so try again until it lets go.
+tries=0
+out=""
+while [ "$tries" -lt 20 ]; do
+    if out="$(btmgmt --index "$hci" public-addr "$bt_mac" 2>&1)" &&
+       printf '%s\n' "$out" | grep -q 'Set Public Address complete'; then
+        echo "set-bt-address: hci$hci set to $bt_mac"
+        exit 0
+    fi
+    sleep 1
+    tries=$((tries + 1))
+done
+
+echo "set-bt-address: could not set $bt_mac on hci$hci: $out"
+exit 1
