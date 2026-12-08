@@ -1,0 +1,31 @@
+pkgname=galaxy-a6-base
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Meta package: the base system of Arch Linux ARM on the Samsung Galaxy A6 2018 (kernel, boot image, firmware, services, network and SSH)"
+arch=('any')
+url="https://github.com/lvkaszus/galaxy-a6-linux"
+license=('MIT')
+depends=(
+	# The packages of this project.
+	'galaxy-a6'
+	'galaxy-a6-bootimg'
+	'galaxy-a6-firmware'
+	'galaxy-a6-system'
+	# Network, remote access and administration.
+	'iw'
+	'networkmanager'
+	'openssh'
+	'sudo'
+	'wireless-regdb'
+	'wpa_supplicant'
+)
+optdepends=(
+	'galaxy-a6-audio: sound through USB sound cards and Bluetooth speakers or headsets'
+	'nano: simple text editor'
+	'usbutils: lsusb, to inspect devices connected through USB OTG'
+)
+
+# This package contains no files, it only pulls in the packages above.
+package() {
+	:
+}

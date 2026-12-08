@@ -1,0 +1,29 @@
+pkgname=galaxy-a6-stage1
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Stage 1 initramfs scripts and directory skeleton for the Samsung Galaxy A6 2018"
+arch=('any')
+url="https://github.com/lvkaszus/galaxy-a6-linux"
+license=('MIT')
+depends=(
+	'galaxy-a6-busybox'
+	'galaxy-a6-e2fsprogs'
+)
+backup=(
+	'usr/lib/galaxy-a6/stage1/root/stage1_config'
+)
+
+_src="$startdir/../../src/initramfs"
+
+package() {
+	# Every Stage 1 package adds its files to this one tree, the boot image
+	# updater packs it into the initramfs.
+	local root="$pkgdir/usr/lib/galaxy-a6/stage1/root"
+
+	install -dm755 "$root"/{bin,sbin,boot,dev,etc,lib,proc,run,sys,sysroot}
+	install -dm1777 "$root/tmp"
+
+	install -Dm755 "$_src/init" "$root/init"
+	install -Dm644 "$_src/init_functions" "$root/init_functions"
+	install -Dm644 "$_src/stage1_config" "$root/stage1_config"
+}

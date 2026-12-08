@@ -1,0 +1,39 @@
+pkgname=galaxy-a6-mkbootimg
+pkgver=2022.11.09
+pkgrel=1
+pkgdesc="mkbootimg and unpackbootimg (osm0sis) for assembling the boot image of the Samsung Galaxy A6 2018"
+arch=('aarch64')
+url="https://github.com/osm0sis/mkbootimg"
+license=('Apache-2.0' 'BSD-3-Clause')
+# Both tools are stripped by the Makefile (-s) with the cross toolchain.
+# !buildflags and !makeflags keep the x86-64 CFLAGS and MAKEFLAGS of the host's
+# makepkg.conf away from this cross build.
+options=(!strip !debug !buildflags !makeflags)
+
+_repo="$startdir/../.."
+_toolchain="$_repo/toolchains/aarch64-linux-musl-cross/bin"
+
+prepare() {
+	if [ ! -x "$_toolchain/aarch64-linux-musl-gcc" ]; then
+		error "missing the musl cross toolchain in $_toolchain"
+		return 1
+	fi
+
+	# Build in a private copy so the submodule in external/ stays clean.
+	rm -rf "$srcdir/mkbootimg"
+	cp -a "$_repo/external/tools/mkbootimg-osm0sis" "$srcdir/mkbootimg"
+	rm -f "$srcdir/mkbootimg/.git"
+}
+
+build() {
+	cd "$srcdir/mkbootimg"
+	export PATH="$_toolchain:$PATH"
+	make CROSS_COMPILE=aarch64-linux-musl- static
+}
+
+package() {
+	cd "$srcdir/mkbootimg"
+	# Kept out of /usr/bin so they can never clash with a package from the distribution.
+	install -Dm755 mkbootimg "$pkgdir/usr/lib/galaxy-a6/bin/mkbootimg"
+	install -Dm755 unpackbootimg "$pkgdir/usr/lib/galaxy-a6/bin/unpackbootimg"
+}

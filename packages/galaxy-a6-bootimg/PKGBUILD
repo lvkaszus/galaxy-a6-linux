@@ -1,0 +1,27 @@
+pkgname=galaxy-a6-bootimg
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Builds the boot image of the Samsung Galaxy A6 2018 from the installed packages and writes it to the BOOT partition"
+arch=('any')
+url="https://github.com/lvkaszus/galaxy-a6-linux"
+license=('MIT')
+depends=(
+	'coreutils'
+	'cpio'
+	'galaxy-a6'
+	'galaxy-a6-dtbtool-exynos'
+	'galaxy-a6-mkbootimg'
+	'galaxy-a6-stage1'
+	'grep'
+	'gzip'
+	'util-linux'
+)
+backup=('etc/galaxy-a6/bootimg.conf')
+
+_src="$startdir/../../src/bootimg"
+
+package() {
+	install -Dm755 "$_src/galaxy-a6-update-bootimg" "$pkgdir/usr/bin/galaxy-a6-update-bootimg"
+	install -Dm644 "$_src/90-galaxy-a6-bootimg.hook" "$pkgdir/usr/share/libalpm/hooks/90-galaxy-a6-bootimg.hook"
+	install -Dm644 "$_src/bootimg.conf" "$pkgdir/etc/galaxy-a6/bootimg.conf"
+}

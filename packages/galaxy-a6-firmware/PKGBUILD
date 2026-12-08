@@ -1,0 +1,36 @@
+pkgname=galaxy-a6-firmware
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="WiFi and Bluetooth firmware for the Samsung Galaxy A6 2018 (BCM43456 and BCM4345C5), extracted from the user's own stock firmware"
+arch=('any')
+url="https://github.com/lvkaszus/galaxy-a6-linux"
+license=('LicenseRef-proprietary')
+
+# The four files are not downloaded and not redistributable. They come from
+# out/proprietary-blobs/, which the builder fills by extracting them from
+# their own stock firmware (see the "Extracting the WiFi and Bluetooth
+# blobs" part of the documentation).
+_blobs="$startdir/../../out/proprietary-blobs"
+_files=(
+	brcmfmac43456-sdio.bin
+	brcmfmac43456-sdio.clm_blob
+	brcmfmac43456-sdio.txt
+	BCM4345C5.hcd
+)
+
+prepare() {
+	local f
+	for f in "${_files[@]}"; do
+		if [ ! -f "$_blobs/$f" ]; then
+			error "missing $_blobs/$f, extract the blobs from the stock firmware first"
+			return 1
+		fi
+	done
+}
+
+package() {
+	local f
+	for f in "${_files[@]}"; do
+		install -Dm644 "$_blobs/$f" "$pkgdir/usr/lib/firmware/brcm/$f"
+	done
+}

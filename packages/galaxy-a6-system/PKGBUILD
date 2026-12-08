@@ -1,0 +1,32 @@
+pkgname=galaxy-a6-system
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="System services and defaults for Arch Linux ARM on the Samsung Galaxy A6 2018: WiFi MAC and Bluetooth address from EFS, Stage 1 cleanup, zram, initramfs preset"
+arch=('any')
+url="https://github.com/lvkaszus/galaxy-a6-linux"
+license=('MIT')
+depends=(
+	'bluez'
+	'bluez-utils'
+	'coreutils'
+	'grep'
+	'mkinitcpio'
+	'procps-ng'
+	'sed'
+	'systemd'
+	'util-linux'
+	'zram-generator'
+)
+backup=(
+	'etc/mkinitcpio.conf.d/galaxy-a6.conf'
+	'etc/mkinitcpio.d/galaxy-a6.preset'
+)
+install=galaxy-a6-system.install
+
+# The files are installed exactly as they are laid out in src/rootfs/.
+_rootfs="$startdir/../../src/rootfs"
+
+package() {
+	cp -a "$_rootfs/usr" "$pkgdir/usr"
+	cp -a "$_rootfs/etc" "$pkgdir/etc"
+}

@@ -1,0 +1,56 @@
+pkgname=galaxy-a6-e2fsprogs
+pkgver=1.47.4
+pkgrel=1
+pkgdesc="Static e2fsprogs tools for the Stage 1 initramfs of the Samsung Galaxy A6 2018"
+arch=('aarch64')
+url="https://e2fsprogs.sourceforge.net"
+license=('GPL-2.0-only')
+# The binaries are stripped in package() with the cross toolchain.
+# !buildflags and !makeflags keep the x86-64 CFLAGS and MAKEFLAGS of the host's
+# makepkg.conf away from this cross build.
+options=(!strip !debug !buildflags !makeflags)
+
+_repo="$startdir/../.."
+_toolchain="$_repo/toolchains/aarch64-linux-musl-cross/bin"
+_tools=(e2fsck/e2fsck misc/mke2fs misc/tune2fs debugfs/debugfs misc/dumpe2fs)
+
+prepare() {
+	if [ ! -x "$_toolchain/aarch64-linux-musl-gcc" ]; then
+		error "missing the musl cross toolchain in $_toolchain"
+		return 1
+	fi
+
+	# Build in a private copy so the submodule in external/ stays clean.
+	rm -rf "$srcdir/e2fsprogs"
+	cp -a "$_repo/external/packages/e2fsprogs" "$srcdir/e2fsprogs"
+	rm -f "$srcdir/e2fsprogs/.git"
+}
+
+build() {
+	cd "$srcdir/e2fsprogs"
+	export PATH="$_toolchain:$PATH"
+
+	export CROSS_COMPILE=aarch64-linux-musl-
+	export CC=${CROSS_COMPILE}gcc
+	export AR=${CROSS_COMPILE}ar
+	export RANLIB=${CROSS_COMPILE}ranlib
+	export CFLAGS="-Os -static"
+	export LDFLAGS="-static"
+	export PKG_CONFIG=false
+
+	./configure --host=aarch64-linux-musl --prefix=/usr --disable-nls --disable-uuidd --disable-imager
+	make -j"$(nproc)"
+}
+
+package() {
+	cd "$srcdir/e2fsprogs"
+	export PATH="$_toolchain:$PATH"
+
+	# Every Stage 1 package adds its files to this one tree, the boot image
+	# updater packs it into the initramfs.
+	local t
+	for t in "${_tools[@]}"; do
+		install -Dm755 "$t" "$pkgdir/usr/lib/galaxy-a6/stage1/root/sbin/${t##*/}"
+		aarch64-linux-musl-strip --strip-all "$pkgdir/usr/lib/galaxy-a6/stage1/root/sbin/${t##*/}"
+	done
+}

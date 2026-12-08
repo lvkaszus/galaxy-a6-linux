@@ -1,0 +1,45 @@
+pkgname=galaxy-a6-busybox
+pkgver=1.36.1
+pkgrel=1
+pkgdesc="Static BusyBox for the Stage 1 initramfs of the Samsung Galaxy A6 2018"
+arch=('aarch64')
+url="https://busybox.net"
+license=('GPL-2.0-only')
+# The binary is stripped by BusyBox's own build with the cross toolchain.
+# !buildflags and !makeflags keep the x86-64 CFLAGS and MAKEFLAGS of the host's
+# makepkg.conf away from this cross build.
+options=(!strip !debug !buildflags !makeflags)
+
+_repo="$startdir/../.."
+_toolchain="$_repo/toolchains/aarch64-linux-musl-cross/bin"
+
+prepare() {
+	if [ ! -x "$_toolchain/aarch64-linux-musl-gcc" ]; then
+		error "missing the musl cross toolchain in $_toolchain"
+		return 1
+	fi
+
+	# Build in a private copy so the submodule in external/ stays clean.
+	rm -rf "$srcdir/busybox"
+	cp -a "$_repo/external/packages/busybox" "$srcdir/busybox"
+	cd "$srcdir/busybox"
+	rm -f .git
+
+	make mrproper
+	cp "$_repo/src/configs/busybox.config" .config
+	# Accept the default answer for options that are new in this BusyBox version.
+	yes "" | make ARCH=arm64 CROSS_COMPILE=aarch64-linux-musl- oldconfig >/dev/null
+}
+
+build() {
+	cd "$srcdir/busybox"
+	export PATH="$_toolchain:$PATH"
+	make ARCH=arm64 CROSS_COMPILE=aarch64-linux-musl- -j"$(nproc)"
+}
+
+package() {
+	cd "$srcdir/busybox"
+	# Every Stage 1 package adds its files to this one tree, the boot image
+	# updater packs it into the initramfs.
+	install -Dm755 busybox "$pkgdir/usr/lib/galaxy-a6/stage1/root/bin/busybox"
+}

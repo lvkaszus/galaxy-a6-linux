@@ -1,0 +1,7 @@
+post_install() {
+	systemctl enable patch-wifi-mac.service set-bt-address.service stage1-cleanup.service
+}
+
+pre_remove() {
+	systemctl disable patch-wifi-mac.service set-bt-address.service stage1-cleanup.service
+}

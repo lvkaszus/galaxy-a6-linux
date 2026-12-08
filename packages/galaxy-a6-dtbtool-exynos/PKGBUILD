@@ -1,0 +1,45 @@
+pkgname=galaxy-a6-dtbtool-exynos
+pkgver=1.1.0
+pkgrel=1
+pkgdesc="dtbtool-exynos, merges the device tree blobs into the dtbh.img of the Samsung Galaxy A6 2018 boot image"
+arch=('aarch64')
+url="https://github.com/lvkaszus/galaxy-a6-linux"
+license=('BSD-3-Clause' 'BSD-2-Clause')
+# The tool is stripped in build() with the cross toolchain.
+# !buildflags and !makeflags keep the x86-64 CFLAGS and MAKEFLAGS of the host's
+# makepkg.conf away from this cross build.
+options=(!strip !debug !buildflags !makeflags)
+
+_repo="$startdir/../.."
+_toolchain="$_repo/toolchains/aarch64-linux-musl-cross/bin"
+# libfdt is built from the sources in the kernel tree (BSD-2-Clause option of
+# its dual license), so the tool does not depend on any libfdt on the device.
+_libfdt="$_repo/external/kernel/scripts/dtc/libfdt"
+
+prepare() {
+	if [ ! -x "$_toolchain/aarch64-linux-musl-gcc" ]; then
+		error "missing the musl cross toolchain in $_toolchain"
+		return 1
+	fi
+
+	rm -rf "$srcdir/build"
+	mkdir -p "$srcdir/build/libfdt"
+	cp "$_repo/external/tools/dtbtool-exynos/dtbtool-exynos.c" "$srcdir/build/"
+	cp "$_libfdt"/*.c "$_libfdt"/*.h "$srcdir/build/libfdt/"
+}
+
+build() {
+	cd "$srcdir/build"
+	export PATH="$_toolchain:$PATH"
+
+	aarch64-linux-musl-gcc -O2 -fomit-frame-pointer -Wall -static -Ilibfdt \
+		-o dtbtool-exynos dtbtool-exynos.c \
+		libfdt/fdt.c libfdt/fdt_ro.c libfdt/fdt_strerror.c
+	aarch64-linux-musl-strip --strip-all dtbtool-exynos
+}
+
+package() {
+	cd "$srcdir/build"
+	# Kept out of /usr/bin so it can never clash with a package from the distribution.
+	install -Dm755 dtbtool-exynos "$pkgdir/usr/lib/galaxy-a6/bin/dtbtool-exynos"
+}
