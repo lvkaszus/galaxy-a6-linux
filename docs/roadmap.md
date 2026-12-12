@@ -2,7 +2,7 @@
 
 ## Hardware Support
 
-- **Graphics acceleration**: current, active development goal.
+- **Graphics acceleration**: current, active development goal. Basic GPU rendering already works (see [Status](status.md)); what remains is a proper display driver (DECON/DSIM and the panel), instead of the bootloader-provided framebuffer. It should bring vsync, brightness control, resolution switching and proper hardware-side handling, and remove the CPU copy of every frame. It should also fix the stale-screen artifacts and possibly the xfwm4 compositor crash, though the latter is not confirmed.
 - **Accelerometer and gyroscope**: next in line after graphics acceleration.
 - **Built-in audio** (speakers, microphones, headphone jack): planned, but further down the line. Of these three items, it's the hardest, because the stock audio architecture in Samsung's downstream kernel code that this device's factory Android shipped with is heavily non-standard and extensive, and porting it to today's Linux kernel standards, skipping many versions forward in the process, takes a lot of time.
 
@@ -18,6 +18,7 @@ The latter two are, for now, just ideas for the future, with no concrete timelin
 
 ## Under Consideration
 
+- GPU frequency and voltage scaling - it's unclear yet whether it can be done, since it depends on identifying the GPU supply regulator and getting it supported in mainline. For now the GPU runs at a fixed clock.
 - Testing and formally confirming that it works on related model variants of the phone (e.g. `SM-A600F`, `SM-A600G`), which should theoretically already work, since it's the same platform - see the [FAQ](faq.md).
 - The rest of the hardware support scope (camera, GPS, modem, NFC, and other sensors) isn't currently planned, but the project is under active development, so this may change.
 

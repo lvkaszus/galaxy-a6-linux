@@ -383,12 +383,45 @@ You can also install any other packages now that you already know you'll need. J
 
 By default, after this whole process, the phone only has a console (locally and over SSH) - fully sufficient for using it as a computer, but inconvenient if you prefer a desktop, a graphical terminal, and a file manager. This step is entirely optional and doesn't affect any other part of this documentation - you can skip it and come back to it later, installing the same packages on the already-running phone with a plain `pacman -S` (see [System administration](../../../system-administration/01-overview.md)).
 
-> 💡 **Important!** This phone **doesn't yet have hardware graphics acceleration** (see [Status](../../../status.md)) - but the kernel has `CONFIG_DRM_SIMPLEDRM` enabled, which exposes the bootloader's framebuffer as an ordinary DRM/KMS device (`/dev/dri/card0`). Thanks to this, Xorg handles the display right away, with its built-in `modesetting` driver, without installing any additional graphics driver - but all drawing (including every window) goes through the CPU, not the GPU. For this reason, the recommendation below deliberately skips heavier environments (GNOME, KDE Plasma) and relies on 2D composition without any compositor.
+> 💡 **Important!** This phone has **only partial hardware graphics acceleration** (see [Status](../../../status.md)). The kernel has `CONFIG_DRM_SIMPLEDRM` enabled, which exposes the bootloader's framebuffer as an ordinary DRM/KMS device (`/dev/dri/card0`), and the GPU is driven by the mainline Panfrost driver (`/dev/dri/renderD128`). Thanks to this, Xorg handles the display right away, with its built-in `modesetting` driver, without installing any additional graphics driver, and OpenGL ES 3.1 / OpenGL 3.1 rendering can use the GPU. However, there is no dedicated display driver yet, so every frame is still copied by the CPU, there is no vsync, and parts of the screen may stay stale until a full refresh is forced. For this reason, the recommendation below deliberately skips heavier environments (GNOME, KDE Plasma) and relies on 2D composition without any compositor.
 
 The recommended, lightweight set - just **XFCE** (desktop, panel, the `xfce4-terminal` graphical terminal, and the `Thunar` file manager, without extra "goodies") as the environment, **SDDM** as the login manager, because it officially supports an on-screen keyboard right on the login screen (`qt6-virtualkeyboard`), and **onboard** as the on-screen keyboard inside the XFCE session itself - all of this matters because the phone has no physical keyboard, and you'll need to type the password for the user created in section 6.7, among other things. Everything below comes from the official Arch Linux ARM repositories (`core`/`extra`), no AUR:
 
 ```bash
 pacman -S --needed xorg-server xfce4 sddm qt6-virtualkeyboard onboard
+```
+
+> ⚠️ **Warning!** With the Panfrost GPU driver active, the xfwm4 compositor crashes shortly after the session starts (`abort()` in libepoxy, `glXBindTexImageEXT`), leaving windows without frames. Disable compositing system-wide right now, before any user ever logs in, by dropping a default into `/etc/xdg` - `xfconf` picks up settings from there for every user who hasn't overridden them, so this works even though the user account itself isn't created until section 6.7:
+
+```bash
+mkdir -p /etc/xdg/xfce4/xfconf/xfce-perchannel-xml
+cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfwm4" version="1.0">
+  <property name="general" type="empty">
+    <property name="use_compositing" type="bool" value="false"/>
+  </property>
+</channel>
+EOF
+```
+
+Verify the file's contents:
+
+```bash
+cat /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml
+```
+
+Example, correct output:
+
+```
+[root@builder /]# cat /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfwm4" version="1.0">
+  <property name="general" type="empty">
+    <property name="use_compositing" type="bool" value="false"/>
+  </property>
+</channel>
+[root@builder /]#
 ```
 
 > 💡 Touch is handled right away by the default `libinput` input driver (an `xorg-server` dependency) - "tap to click" is enabled by default in it, nothing needs to be configured separately.
