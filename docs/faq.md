@@ -26,7 +26,7 @@ No, at least not yet. Built-in audio (speakers, microphones, headphone jack) isn
 
 ## Will the camera and sensors (GPS, accelerometer, etc.) work?
 
-No, none of them are supported for now (front and rear camera, GPS, accelerometer, gyroscope, magnetometer, Hall sensor, light sensor, fingerprint reader, NFC). See [Status](status.md) for details.
+No, none of them are supported for now (front and rear camera, GPS, accelerometer, gyroscope, magnetometer, Hall sensor, ambient light sensor, proximity sensor, fingerprint reader, NFC). See [Status](status.md) for details.
 
 ## Do I have to compile everything myself?
 

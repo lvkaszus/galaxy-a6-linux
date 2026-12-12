@@ -443,7 +443,7 @@ Exec=onboard
 [root@builder /]#
 ```
 
-> ⚠️ **WARNING! At the login screen, pick the X11 session, not Wayland.** `sddm`'s session menu may offer both an `Xfce Session` (X11) and a Wayland variant - only the X11 one actually works on this device, the Wayland session crashes on login. This follows directly from the lack of a dedicated display driver mentioned in section 5.8: Xorg's `modesetting` driver works fine on top of the `CONFIG_DRM_SIMPLEDRM` framebuffer, but Wayland compositors additionally expect GBM/EGL buffer allocation, which a plain framebuffer device doesn't provide - even though the Panfrost GPU driver itself works.
+> ⚠️ **WARNING! At the login screen, pick the X11 session, not Wayland.** `sddm`'s session menu offers both `Xfce Session` (X11) and a Wayland variant. The packages from section 5.8 do not include a Wayland compositor (`labwc`), so the Wayland session exits right after login and the screen appears to freeze. Even with `labwc` installed, XFCE on Wayland is experimental and noticeably buggy on this device, and `onboard` does not work properly there (it takes focus away from the window you are typing into).
 
 ---
 
