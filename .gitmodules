@@ -1,6 +1,7 @@
 [submodule "external/kernel"]
 	path = external/kernel
 	url = https://github.com/lvkaszus/linux-exynos7870.git
+	shallow = true
 [submodule "external/packages/busybox"]
 	path = external/packages/busybox
 	url = https://github.com/mirror/busybox.git
