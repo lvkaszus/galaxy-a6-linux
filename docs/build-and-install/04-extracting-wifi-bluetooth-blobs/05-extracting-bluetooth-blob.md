@@ -4,6 +4,8 @@
 
 The Bluetooth firmware is located in a completely different place than the WiFi files - not in `/etc/wifi`, but in the `/firmware` directory, together with the firmware for other device components (camera, modem, speaker DSP, etc.):
 
+> 💡 If `debugfs` is not found, or you opened a new terminal since the previous chapter, run the `export PATH=...` command from section 4.1 of the previous chapter first.
+
 ```bash
 debugfs -R "ls -l /firmware" vendor_raw.img
 ```
@@ -11,7 +13,7 @@ debugfs -R "ls -l /firmware" vendor_raw.img
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder proprietary-blobs]$ debugfs -R "ls -l /firmware" vendor_raw.img
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$ debugfs -R "ls -l /firmware" vendor_raw.img
 debugfs 1.47.4 (6-Mar-2025)
     688   40755 (2)      0   2000    4096 31-Dec-2008 16:00 .
       2   40755 (2)      0   2000    4096 31-Dec-2008 16:00 ..
@@ -25,7 +27,7 @@ debugfs 1.47.4 (6-Mar-2025)
     697  100644 (1)      0      0   334768 31-Dec-2008 16:00 setfile_2p6.bin
     698  100644 (1)      0      0   417320 31-Dec-2008 16:00 setfile_2p6_front.bin
 
-[galaxy-a6-linux@builder proprietary-blobs]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$
 ```
 
 We're only interested in `bcm4345C5_V0069.0172.hcd` - the remaining files are firmware for the camera, speakers (Cirrus Logic CS35L40), and NFC, unrelated to Bluetooth.
@@ -41,10 +43,10 @@ debugfs -R "dump /firmware/bcm4345C5_V0069.0172.hcd extracted/bcm4345C5_V0069.01
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder proprietary-blobs]$ debugfs -R "dump /firmware/bcm4345C5_V0069.0172.hcd extracted/bcm4345C5_V0069.0172.hcd" vendor_raw.img
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$ debugfs -R "dump /firmware/bcm4345C5_V0069.0172.hcd extracted/bcm4345C5_V0069.0172.hcd" vendor_raw.img
 debugfs 1.47.4 (6-Mar-2025)
 
-[galaxy-a6-linux@builder proprietary-blobs]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$
 ```
 
 ## 5.3. Renaming the file to the btbcm convention

@@ -2,13 +2,13 @@
 
 ## 2.1. Why this is needed
 
-WiFi and Bluetooth chips in Android phones (our Galaxy A6 is no exception) don't have their own firmware stored permanently in the chip's memory - the firmware is loaded into the chip by the driver, at every system boot, from files located on the `vendor` partition. Without these files, the WiFi/Bluetooth chip simply won't come up, no matter how correctly the rest of the system or kernel works.
+WiFi and Bluetooth chips in Android phones (the Galaxy A6 is no exception) don't have their own firmware stored permanently in the chip's memory - the firmware is loaded into the chip by the driver, at every system boot, from files located on the `vendor` partition. Without these files, the WiFi/Bluetooth chip simply won't come up, no matter how correctly the rest of the system or kernel works.
 
 They are also, at least partially, specific to the particular device unit (see section 2.3) - so they can't simply be taken from the internet or from another phone. They have to be extracted from the stock firmware of your own Galaxy A6, downloaded in part [3. Downloading the Stock Firmware](../03-downloading-stock-firmware/01-dependencies.md).
 
 ## 2.2. Identifying the chip
 
-Our kernel (part [5. Building the Linux System](../05-building-linux-system/01-build-environment-setup/01-build-tools-and-variables.md)) contains the following node in the Device Tree:
+The project's kernel (part [5. Building the Linux System](../05-building-linux-system/01-build-environment-setup/01-build-tools-and-variables.md)) contains the following node in the Device Tree:
 
 ```dts
 wifi@1 {

@@ -2,7 +2,15 @@
 
 ## 4.1. Browsing the /etc/wifi directory
 
-The WiFi files on the `vendor` partition are located in the `/etc/wifi` directory. Instead of mounting the entire image (which would require root privileges), we browse it directly using `debugfs`:
+The WiFi files on the `vendor` partition are located in the `/etc/wifi` directory. Instead of mounting the entire image (which would require root privileges), we browse it directly using `debugfs`.
+
+> ⚠️ **WARNING!** On Debian, `debugfs` lives in `/usr/sbin` (also reachable as `/sbin`), and these directories aren't in the `PATH` of a regular user, so the commands below fail with `bash: debugfs: command not found`. Don't put `sudo` in front of them, because `dump` would then create root-owned files in `extracted/`. Add the directories to `PATH` in the current terminal instead:
+>
+> ```bash
+> export PATH="$PATH:/usr/sbin:/sbin"
+> ```
+>
+> This was seen on Debian. If `debugfs --version` already works for you, you don't need this. The setting lasts only for the terminal you ran it in, so repeat it if you open a new one.
 
 ```bash
 debugfs -R "ls -l /etc/wifi" vendor_raw.img
@@ -11,7 +19,7 @@ debugfs -R "ls -l /etc/wifi" vendor_raw.img
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder proprietary-blobs]$ debugfs -R "ls -l /etc/wifi" vendor_raw.img
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$ debugfs -R "ls -l /etc/wifi" vendor_raw.img
 debugfs 1.47.4 (6-Mar-2025)
     671   40755 (2)      0   2000    4096 31-Dec-2008 16:00 .
     283   40755 (2)      0   2000    4096 31-Dec-2008 16:00 ..
@@ -29,7 +37,7 @@ debugfs 1.47.4 (6-Mar-2025)
     683  100644 (1)      0      0      75 31-Dec-2008 16:00 wpa_supplicant.conf
     684  100644 (1)      0      0      30 31-Dec-2008 16:00 wpa_supplicant_overlay.conf
 
-[galaxy-a6-linux@builder proprietary-blobs]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$
 ```
 
 > 💡 **Important!** You can also see the files `bcmdhd_apsta.bin_c5` and `bcmdhd_mfg.bin_c5` here (and their `_blob` variants) - these are, respectively, the AP+STA mode firmware and the factory/test mode firmware, described in section 2.3. We don't extract them - we're only interested in the `sta` variant.
@@ -47,11 +55,11 @@ debugfs -R "dump /etc/wifi/bcmdhd_sta.bin_c5 extracted/bcmdhd_sta.bin_c5" vendor
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder proprietary-blobs]$ mkdir -p extracted
-[galaxy-a6-linux@builder proprietary-blobs]$ debugfs -R "dump /etc/wifi/bcmdhd_sta.bin_c5 extracted/bcmdhd_sta.bin_c5" vendor_raw.img
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$ mkdir -p extracted
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$ debugfs -R "dump /etc/wifi/bcmdhd_sta.bin_c5 extracted/bcmdhd_sta.bin_c5" vendor_raw.img
 debugfs 1.47.4 (6-Mar-2025)
 
-[galaxy-a6-linux@builder proprietary-blobs]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$
 ```
 
 ## 4.3. Extracting the CLM file
@@ -63,10 +71,10 @@ debugfs -R "dump /etc/wifi/bcmdhd_clm.blob extracted/bcmdhd_clm.blob" vendor_raw
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder proprietary-blobs]$ debugfs -R "dump /etc/wifi/bcmdhd_clm.blob extracted/bcmdhd_clm.blob" vendor_raw.img
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$ debugfs -R "dump /etc/wifi/bcmdhd_clm.blob extracted/bcmdhd_clm.blob" vendor_raw.img
 debugfs 1.47.4 (6-Mar-2025)
 
-[galaxy-a6-linux@builder proprietary-blobs]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$
 ```
 
 ## 4.4. Extracting the NVRAM file
@@ -78,10 +86,10 @@ debugfs -R "dump /etc/wifi/nvram.txt_c5 extracted/nvram.txt_c5" vendor_raw.img
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder proprietary-blobs]$ debugfs -R "dump /etc/wifi/nvram.txt_c5 extracted/nvram.txt_c5" vendor_raw.img
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$ debugfs -R "dump /etc/wifi/nvram.txt_c5 extracted/nvram.txt_c5" vendor_raw.img
 debugfs 1.47.4 (6-Mar-2025)
 
-[galaxy-a6-linux@builder proprietary-blobs]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$
 ```
 
 This file contains calibration specific to this board (see section 2.3):
@@ -93,7 +101,7 @@ head -c 500 extracted/nvram.txt_c5
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder proprietary-blobs]$ head -c 500 extracted/nvram.txt_c5
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$ head -c 500 extracted/nvram.txt_c5
 # 43456 J8_EU_REV05 Released on 20180306 _ updated 2G Target power/SAR Backoff 5G=13dBm
 
 NVRAMRev=$Rev: 498373 $
@@ -118,7 +126,7 @@ boardflags=0x00080001
 boardflags2=0x40000000
 boardflags3=0x48200100
 
-phycal_tempdel[galaxy-a6-linux@builder proprietary-blobs]$
+phycal_tempdelgalaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$
 ```
 
 > 💡 **Important!** The output is cut off mid-word (`phycal_tempdel`), without a newline before the next prompt - this is normal, `head -c` cuts the file off at exactly the given number of bytes, without regard for word or line boundaries.

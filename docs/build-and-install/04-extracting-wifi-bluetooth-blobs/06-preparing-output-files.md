@@ -23,14 +23,14 @@ ls -lh ../../out/proprietary-blobs/
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder proprietary-blobs]$ ls -lh ../../out/proprietary-blobs/
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$ ls -lh ../../out/proprietary-blobs/
 total 616K
 -rw-r--r-- 1 galaxy-a6-linux galaxy-a6-linux  41K Dec  5 22:12 BCM4345C5.hcd
 -rw-r--r-- 1 galaxy-a6-linux galaxy-a6-linux 560K Dec  5 22:11 brcmfmac43456-sdio.bin
 -rw-r--r-- 1 galaxy-a6-linux galaxy-a6-linux 6.4K Dec  5 22:11 brcmfmac43456-sdio.clm_blob
 -rw-r--r-- 1 galaxy-a6-linux galaxy-a6-linux 2.6K Dec  5 22:11 brcmfmac43456-sdio.txt
 
-[galaxy-a6-linux@builder proprietary-blobs]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/proprietary-blobs$
 ```
 
 Check that you see all four files with reasonable sizes, matching what you saw in chapters 4 and 5.
