@@ -21,8 +21,8 @@ cd ../..
 `CARCH=aarch64` and `-d` are explained in section 1.6 of the part on environment setup. The build takes a few seconds. Example, correct output:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ cd packages/galaxy-a6-mkbootimg
-[galaxy-a6-linux@builder galaxy-a6-mkbootimg]$ CARCH=aarch64 makepkg -f -d
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ cd packages/galaxy-a6-mkbootimg
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-mkbootimg$ CARCH=aarch64 makepkg -f -d
 ==> Making package: galaxy-a6-mkbootimg 2022.11.09-1 (Sun Dec  6 20:57:53 2026)
 ==> WARNING: Skipping dependency checks.
 ==> Retrieving sources...
@@ -65,9 +65,9 @@ make[1]: Leaving directory '/home/galaxy-a6-linux/galaxy-a6-linux/build/pacman/g
 ==> Leaving fakeroot environment.
 ==> Finished making: galaxy-a6-mkbootimg 2022.11.09-1 (Sun Dec  6 20:57:55 2026)
 
-[galaxy-a6-linux@builder galaxy-a6-mkbootimg]$ cd ../..
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-mkbootimg$ cd ../..
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 Note that `libmincrypt.a` is built first (see section [1.2. Overview of Individual Dependencies](01-mkbootimg-osm0sis-build-dependencies.md#12-overview-of-individual-dependencies)), and only then is `mkbootimg` linked against it, and that every compilation command has `-Werror`. There **should be** no compiler warnings in the output.
@@ -77,14 +77,14 @@ Note that `libmincrypt.a` is built first (see section [1.2. Overview of Individu
 ## 4.3. Verifying the Package Contents
 
 ```bash
-bsdtar -tvf out/pacman/galaxy-a6-mkbootimg-2022.11.09-1-aarch64.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
-pacman -Qip out/pacman/galaxy-a6-mkbootimg-2022.11.09-1-aarch64.pkg.tar.zst
+bsdtar -tvf out/pacman/galaxy-a6-mkbootimg-*-aarch64.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+pacman -Qip out/pacman/galaxy-a6-mkbootimg-*-aarch64.pkg.tar.zst
 ```
 
 Example, correct output (the most important fields from `pacman -Qip` are shown):
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ bsdtar -tvf out/pacman/galaxy-a6-mkbootimg-2022.11.09-1-aarch64.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ bsdtar -tvf out/pacman/galaxy-a6-mkbootimg-*-aarch64.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
 drwxr-xr-x  0 root   root        0 Dec  6 20:57 usr/
 drwxr-xr-x  0 root   root        0 Dec  6 20:57 usr/lib/
 drwxr-xr-x  0 root   root        0 Dec  6 20:57 usr/lib/galaxy-a6/
@@ -92,7 +92,7 @@ drwxr-xr-x  0 root   root        0 Dec  6 20:57 usr/lib/galaxy-a6/bin/
 -rwxr-xr-x  0 root   root    71744 Dec  6 20:57 usr/lib/galaxy-a6/bin/mkbootimg
 -rwxr-xr-x  0 root   root    51272 Dec  6 20:57 usr/lib/galaxy-a6/bin/unpackbootimg
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ pacman -Qip out/pacman/galaxy-a6-mkbootimg-2022.11.09-1-aarch64.pkg.tar.zst
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ pacman -Qip out/pacman/galaxy-a6-mkbootimg-*-aarch64.pkg.tar.zst
 Name            : galaxy-a6-mkbootimg
 Version         : 2022.11.09-1
 Description     : mkbootimg and unpackbootimg (osm0sis) for assembling the boot image of the Samsung Galaxy A6 2018
@@ -100,7 +100,7 @@ Architecture    : aarch64
 Licenses        : Apache-2.0  BSD-3-Clause
 [...]
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 There should be two files with `-rwxr-xr-x` permissions and `root root` ownership. The sizes may differ slightly on your machine.
@@ -113,7 +113,7 @@ Extract the tools from the package and check their type and whether they run:
 
 ```bash
 mkdir -p build/mkbootimg-check
-bsdtar -xpf out/pacman/galaxy-a6-mkbootimg-2022.11.09-1-aarch64.pkg.tar.zst -C build/mkbootimg-check usr
+bsdtar -xpf out/pacman/galaxy-a6-mkbootimg-*-aarch64.pkg.tar.zst -C build/mkbootimg-check usr
 file build/mkbootimg-check/usr/lib/galaxy-a6/bin/*
 build/mkbootimg-check/usr/lib/galaxy-a6/bin/mkbootimg 2>&1 | head -5
 build/mkbootimg-check/usr/lib/galaxy-a6/bin/unpackbootimg 2>&1 | head -4
@@ -122,24 +122,24 @@ build/mkbootimg-check/usr/lib/galaxy-a6/bin/unpackbootimg 2>&1 | head -4
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ file build/mkbootimg-check/usr/lib/galaxy-a6/bin/*
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ file build/mkbootimg-check/usr/lib/galaxy-a6/bin/*
 build/mkbootimg-check/usr/lib/galaxy-a6/bin/mkbootimg:     ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), static-pie linked, stripped
 build/mkbootimg-check/usr/lib/galaxy-a6/bin/unpackbootimg: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), static-pie linked, stripped
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ build/mkbootimg-check/usr/lib/galaxy-a6/bin/mkbootimg 2>&1 | head -5
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ build/mkbootimg-check/usr/lib/galaxy-a6/bin/mkbootimg 2>&1 | head -5
 error: no output filename specified
 usage: mkbootimg
 	[ --kernel <filename> ]
 	[ --ramdisk <filename> | --vendor_ramdisk <filename> ]
 	[ --second <filename> ]
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ build/mkbootimg-check/usr/lib/galaxy-a6/bin/unpackbootimg 2>&1 | head -4
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ build/mkbootimg-check/usr/lib/galaxy-a6/bin/unpackbootimg 2>&1 | head -4
 usage: unpackbootimg
 	-i|--input <filename>
 	[ -o|--output <directory> ]
 	[ -p|--pagesize <size-in-hexadecimal> ]
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 The correct result is `ARM aarch64`, `static-pie linked` and `stripped` for both files, along with usage messages (that's proof they run as ARM64 binaries through the emulator).

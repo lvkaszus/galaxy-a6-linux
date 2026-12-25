@@ -62,7 +62,7 @@ The header fields `_repo`, `_toolchain`, and `options` work the same way as in t
 
 ## 3.3. Why Don't We Use the Tool Repository's `Makefile`?
 
-The `Makefile` bundled with the sources uses the default, native `cc` compiler and hard-links the tool against the system's `/usr/lib/libfdt.so` library. It doesn't suit our purposes:
+The `Makefile` bundled with the sources uses the default, native `cc` compiler and hard-links the tool against the system's `/usr/lib/libfdt.so` library. It doesn't suit this project's purposes:
 
 - it links dynamically against the build computer's library, while we need a static file for ARM64, with no libraries at all,
 - the `/usr/lib/libfdt.so` path doesn't exist on systems with a multiarch layout (Debian, Ubuntu),

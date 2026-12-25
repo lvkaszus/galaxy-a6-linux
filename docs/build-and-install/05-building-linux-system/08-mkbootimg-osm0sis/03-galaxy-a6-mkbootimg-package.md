@@ -69,7 +69,7 @@ The bundled `Makefile` does the rest: it appends `-ffunction-sections -O3`, link
 
 > ⚠️ **WARNING! The `!buildflags` option matters here.** The `Makefile` appends its own flags to the `CFLAGS` variable, so if `makepkg` passed the computer's own flags into the environment (e.g. `-march=x86-64`), they would reach the cross-compiler and the build would fail. See chapter [1. Build Tools and Variables](../01-build-environment-setup/01-build-tools-and-variables.md) for details.
 
-> 💡 **Important! A known bug on newer GCC versions.** The `libmincrypt` code dates back to around 2013. Newer compilers (we tested this with native GCC 14 on the build computer) report a `-Wstringop-overflow` warning in the `RSA_verify()` function, which, with `-Werror`, halts the build:
+> 💡 **Important! A known bug on newer GCC versions.** The `libmincrypt` code dates back to around 2013. Newer compilers (tested with native GCC 14 on the build computer) report a `-Wstringop-overflow` warning in the `RSA_verify()` function, which, with `-Werror`, halts the build:
 >
 > ```
 > rsa.c: In function 'RSA_verify':
@@ -88,7 +88,7 @@ The bundled `Makefile` does the rest: it appends `-ffunction-sections -O3`, link
 > make CROSS_COMPILE=aarch64-linux-musl- CFLAGS="-ffunction-sections -O3 -Wno-error=stringop-overflow" static
 > ```
 >
-> The `CFLAGS` value from the command line **replaces** the `CFLAGS += ...` from the `Makefile` (command-line variables have higher priority in `make`), which is why `-ffunction-sections -O3` has to be repeated in it. We tested this version of the command with our cross-toolchain: it produces identical files.
+> The `CFLAGS` value from the command line **replaces** the `CFLAGS += ...` from the `Makefile` (command-line variables have higher priority in `make`), which is why `-ffunction-sections -O3` has to be repeated in it. This version of the command was tested with the project's cross-toolchain: it produces identical files.
 
 ---
 

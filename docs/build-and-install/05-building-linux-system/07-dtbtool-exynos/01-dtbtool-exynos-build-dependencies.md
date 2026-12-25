@@ -37,7 +37,49 @@ We build the tool as a `pacman` package named **`galaxy-a6-dtbtool-exynos`**. It
 
 ## 1.3. Installing Dependencies
 
-This part doesn't require installing any additional system packages. You already have the musl cross-toolchain and `makepkg` from earlier chapters, and you fetch the kernel sources in chapter 2.
+This part needs no system packages beyond the `makepkg` tools from chapter [1. Build Tools and Variables](../01-build-environment-setup/01-build-tools-and-variables.md). If you already installed them there, skip the commands below. They are repeated here for readers who jump between chapters.
+
+<details markdown="1" open>
+<summary><strong>Debian</strong></summary>
+
+```bash
+sudo apt update
+
+sudo apt install -y makepkg pacman-package-manager fakeroot libarchive-tools
+```
+
+</details>
+
+<details markdown="1">
+<summary><strong>Ubuntu</strong></summary>
+
+```bash
+sudo apt update
+
+sudo apt install -y makepkg pacman-package-manager fakeroot libarchive-tools
+```
+
+</details>
+
+<details markdown="1">
+<summary><strong>Fedora</strong></summary>
+
+```bash
+sudo dnf install -y pacman fakeroot bsdtar
+```
+
+</details>
+
+<details markdown="1">
+<summary><strong>Arch Linux</strong></summary>
+
+```bash
+sudo pacman -Syu --needed base-devel
+```
+
+</details>
+
+The musl cross-toolchain is not a system package, you set it up in chapter [3. musl Cross-Toolchain for ARM64](../03-musl-arm64-cross-toolchain/01-cross-toolchain-dependencies.md). You fetch the kernel sources in chapter 2.
 
 ---
 
