@@ -4,6 +4,12 @@
 
 The kernel fork used in this project already contains a ready-made `arch/arm64/configs/exynos7870_defconfig` file - a set of configuration options (`CONFIG_*`) chosen for the Samsung Exynos 7870 platform. The defconfig file itself is not yet an active kernel configuration - we need to load it so that the build system generates the actual `.config` file from it, which the rest of the configuration and compilation process uses.
 
+All commands in this chapter use the relative path `O=../../build/kernel`, so they must be run from inside the kernel source directory:
+
+```bash
+cd external/kernel
+```
+
 ```bash
 make O=../../build/kernel exynos7870_defconfig
 ```
@@ -135,7 +141,7 @@ If you want to check whether a change to the configuration or sources compiles, 
 
 ## 4.6. [OPTIONAL] Kernel Headers for Building Your Own Modules
 
-By default, `make pacman-pkg` can build three additional packages (`headers`, `api-headers` and `debug`). In the command from section 4.4 we disabled them with the `PACMAN_EXTRAPACKAGES=` variable (empty), since they're not needed on the phone. If you want to build your **own kernel modules out of tree** (e.g. drivers via DKMS), you need the `headers` package. You enable it by entering its name in that variable:
+By default, `make pacman-pkg` can build three additional packages (`headers`, `api-headers` and `debug`). In the command from section 4.4 we disabled them with the empty `PACMAN_EXTRAPACKAGES=` variable, since they're not needed on the phone. If you want to build your **own kernel modules out of tree** (e.g. drivers via DKMS), you need the `headers` package. You can build it by entering its name in that variable (run it from `external/kernel`, like the command in section 4.4):
 
 ```bash
 PACMAN_PKGBASE=galaxy-a6 PACMAN_EXTRAPACKAGES="headers" MAKEPKGOPTS="-f -d" \
@@ -145,12 +151,14 @@ PACMAN_PKGBASE=galaxy-a6 PACMAN_EXTRAPACKAGES="headers" MAKEPKGOPTS="-f -d" \
 This will produce **two** packages with the same version number in `PKGDEST`: `galaxy-a6-...` (the kernel) and `galaxy-a6-headers-...`. Example, correct `ls` output from the target directory:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ ls -l out/pacman/galaxy-a6-*7.2.15*
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ ls -l out/pacman/galaxy-a6-*
 -rw-r--r-- 1 galaxy-a6-linux galaxy-a6-linux 17075521 Dec  6 21:32 out/pacman/galaxy-a6-7.2.15_exynos7870-5-aarch64.pkg.tar.zst
 -rw-r--r-- 1 galaxy-a6-linux galaxy-a6-linux 13622837 Dec  6 21:32 out/pacman/galaxy-a6-headers-7.2.15_exynos7870-5-aarch64.pkg.tar.zst
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
+
+> 💡 The version in this example output will differ from yours.
 
 The `galaxy-a6-headers` package contains the files needed to build a module: the `Makefile`, scripts, headers and `Module.symvers` in `/usr/lib/modules/<version>/build`, as well as the kernel's `System.map` and `.config`, and a `/usr/src/galaxy-a6` symlink. It's about 13 MB (around 55 MB once installed).
 
@@ -158,24 +166,32 @@ The `galaxy-a6-headers` package contains the files needed to build a module: the
 
 > 💡 **Important!** **Don't add** `api-headers` or `debug` to this variable unless you have a specific reason to. The `api-headers` package declares a conflict with the Arch Linux ARM system's `linux-api-headers` package and will make installation harder, while `debug` contains an unstripped `vmlinux` (dozens of megabytes), only needed for kernel debugging.
 
-### Verification and a Trial Module Build
+### 4.6.1. Verification and a Trial Module Build
 
-The script that adds the headers rebuilds the helper programs (`modpost`, `fixdep`) with the cross-compiler, so in the package they are files for **ARM64**, meant to be run on the phone. Unpack the package and check this (it requires the ARM64 emulation from chapter 2 of the build environment setup part only to run it; `file` alone doesn't require it):
+The commands below are given relative to the project's root directory, not to `external/kernel` used in the rest of this chapter:
+
+```bash
+cd ../..
+```
+
+The script that adds the headers rebuilds the helper programs (`modpost`, `fixdep`) with the cross-compiler, so in the package they are files for **ARM64**, meant to be run on the phone. Unpack the package and check this:
 
 ```bash
 mkdir -p build/kernel-headers-check
-bsdtar -xpf out/pacman/galaxy-a6-headers-7.2.15_exynos7870-5-aarch64.pkg.tar.zst -C build/kernel-headers-check usr
-file build/kernel-headers-check/usr/lib/modules/7.2.15-exynos7870/build/scripts/mod/modpost
+bsdtar -xpf out/pacman/galaxy-a6-headers-*-aarch64.pkg.tar.zst -C build/kernel-headers-check usr
+file build/kernel-headers-check/usr/lib/modules/*/build/scripts/mod/modpost
 ```
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ file build/kernel-headers-check/usr/lib/modules/7.2.15-exynos7870/build/scripts/mod/modpost
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ file build/kernel-headers-check/usr/lib/modules/7.2.15-exynos7870/build/scripts/mod/modpost
 build/kernel-headers-check/usr/lib/modules/7.2.15-exynos7870/build/scripts/mod/modpost: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, BuildID[sha1]=88041d02c0f6fca6[...]
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
-You can also build a trial module against these headers, **on the build computer** (cross-compilation). The tools from the package are dynamically linked ARM64 files, so the emulator needs to know the ARM64 C library: this is pointed to by the `QEMU_LD_PREFIX` variable (on Arch Linux, the `aarch64-linux-gnu-glibc` package, a dependency of the cross-compiler, installs the `/usr/aarch64-linux-gnu` directory). Example, minimal module:
+> 💡 **Important!** The version in the example output above will differ from yours. The `*` wildcard in the commands works as long as only one kernel build is present under `build/kernel-headers-check` and `out/pacman`.
+
+You can also build a trial module against these headers, **on the build computer** (cross-compilation). The tools from the package are dynamically linked ARM64 files, so they run in the ARM64 emulation from chapter 2 of the build environment setup part, and the emulator needs to know the ARM64 C library. You point it there with the `QEMU_LD_PREFIX` variable, set to the directory with the cross-compiler's ARM64 C library (`/usr/aarch64-linux-gnu` on Arch Linux, check where your distribution puts it). Example, minimal module:
 
 ```bash
 mkdir -p build/hello-module
@@ -202,13 +218,15 @@ MODULE_DESCRIPTION("Out-of-tree module test");
 EOF
 printf 'obj-m += hello.o\n' > build/hello-module/Makefile
 
-QEMU_LD_PREFIX=/usr/aarch64-linux-gnu make -C build/kernel-headers-check/usr/lib/modules/7.2.15-exynos7870/build M="$PWD/build/hello-module" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules
+QEMU_LD_PREFIX=/usr/aarch64-linux-gnu make -C build/kernel-headers-check/usr/lib/modules/*/build M="$PWD/build/hello-module" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules
 ```
+
+> 💡 The `*` in `.../usr/lib/modules/*/build` stands for the kernel version. It works as long as only one kernel build is present under `build/kernel-headers-check`.
 
 Example, correct output (the paths depend on the project's location):
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ QEMU_LD_PREFIX=/usr/aarch64-linux-gnu make -C build/kernel-headers-check/usr/lib/modules/7.2.15-exynos7870/build M="$PWD/build/hello-module" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ QEMU_LD_PREFIX=/usr/aarch64-linux-gnu make -C build/kernel-headers-check/usr/lib/modules/7.2.15-exynos7870/build M="$PWD/build/hello-module" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules
 make: Entering directory '/home/galaxy-a6-linux/galaxy-a6-linux/build/kernel-headers-check/usr/lib/modules/7.2.15-exynos7870/build'
 make[1]: Entering directory '/home/galaxy-a6-linux/galaxy-a6-linux/build/hello-module'
   CC [M]  hello.o
@@ -219,15 +237,17 @@ make[1]: Entering directory '/home/galaxy-a6-linux/galaxy-a6-linux/build/hello-m
 make[1]: Leaving directory '/home/galaxy-a6-linux/galaxy-a6-linux/build/hello-module'
 make: Leaving directory '/home/galaxy-a6-linux/galaxy-a6-linux/build/kernel-headers-check/usr/lib/modules/7.2.15-exynos7870/build'
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ file build/hello-module/hello.ko
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ file build/hello-module/hello.ko
 build/hello-module/hello.ko: ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=be82e0e02236fa0c28fa2451589e81a289d52846, with debug_info, not stripped
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 This produces the `hello.ko` module for ARM64. Its `vermagic` field (`7.2.15-exynos7870 SMP preempt mod_unload aarch64`) matches the kernel version, so a kernel with the same version and configuration will accept such a module. The `modinfo -F vermagic build/hello-module/hello.ko` command reads it from the file.
 
-### Loading the Module on the Phone
+### 4.6.2. Loading the Module on the Phone
+
+This step needs a phone that already runs Galaxy A6 Linux, so you can only do it after flashing the system (part [6. Flashing the System to the Phone](../../06-flashing-the-system/01-preparing-device-for-flashing.md)). Come back to it later.
 
 Copy the module to the phone (substitute your own username and the phone's IP address, shown by `ip -br a`) and load it on the phone over SSH:
 
@@ -244,32 +264,32 @@ sudo rmmod hello
 sudo dmesg | tail -3
 ```
 
-Example, correct output (measured on the phone with the kernel from the `galaxy-a6` package, version `7.2.15_exynos7870-2`; the `dmesg` timestamps on your system will differ):
+Example, correct output (the `dmesg` timestamps on your system will differ):
 
 ```
-[lvkaszus@galaxy-a6 ~]$ uname -r
+[your-username@galaxy-a6 ~]$ uname -r
 7.2.15-exynos7870
 
-[lvkaszus@galaxy-a6 ~]$ sudo insmod /tmp/hello.ko
+[your-username@galaxy-a6 ~]$ sudo insmod /tmp/hello.ko
 
-[lvkaszus@galaxy-a6 ~]$ lsmod | grep hello
+[your-username@galaxy-a6 ~]$ lsmod | grep hello
 hello                  12288  0
 
-[lvkaszus@galaxy-a6 ~]$ sudo dmesg | tail -5
+[your-username@galaxy-a6 ~]$ sudo dmesg | tail -5
 [   38.342593] NET: Registered PF_ALG protocol family
 [ 5445.688945] hello: loading out-of-tree module taints kernel.
 [ 5445.692421] hello from an out-of-tree module
 [ 5445.938672] bye
 [ 5749.572934] hello from an out-of-tree module
 
-[lvkaszus@galaxy-a6 ~]$ sudo rmmod hello
+[your-username@galaxy-a6 ~]$ sudo rmmod hello
 
-[lvkaszus@galaxy-a6 ~]$ sudo dmesg | tail -3
+[your-username@galaxy-a6 ~]$ sudo dmesg | tail -3
 [ 5445.938672] bye
 [ 5749.572934] hello from an out-of-tree module
 [ 5770.520034] bye
 
-[lvkaszus@galaxy-a6 ~]$
+[your-username@galaxy-a6 ~]$
 ```
 
 What this output means:
@@ -279,11 +299,11 @@ What this output means:
 - In `dmesg` there are messages from the `hello_init()` function (`hello from an out-of-tree module`) and, after `rmmod`, from `hello_exit()` (`bye`). The first `dmesg` command prints the last 5 lines, and the second the last 3, so two lines appear in both outputs.
 - The `loading out-of-tree module taints kernel` line is a **normal warning** for any module from outside the kernel source tree, not an error. It means the kernel is from this point marked as "tainted" (until reboot), which is information for anyone analyzing crashes.
 
-An `Invalid module format` error on `insmod` means the module was built for a different kernel version than the one running on the phone. The headers and the kernel must come from the same build (the warning above).
+An `Invalid module format` error on `insmod` means the module was built for a different kernel version than the one running on the phone.
 
 > ⚠️ **WARNING!** The kernel configuration has GCC plugins enabled (`CONFIG_GCC_PLUGINS=y`), and a comment in the headers script notes that the plugins won't work on the installed system. This doesn't matter for ordinary modules, but it might work against modules that require them.
 
-> 💡 **Important!** If you want to build modules **on the phone itself** (e.g. DKMS), you need a compiler, `make`, and the tools from `base-devel` there, which takes up a fair amount of space in the rootfs. This path (building on the phone) was not tested by me. What has been tested is: building a module on the computer (cross-compilation against headers from this package), and loading and removing such a module on the phone.
+> 💡 **Important!** Building kernel modules **on the phone itself** also works and has been tested. It needs a compiler, `make`, `base-devel` and other tools there, which take up some space in the rootfs. Cross-compiling on the computer is still the recommended way, because larger modules take much longer to build on the phone than on the computer.
 
 ---
 

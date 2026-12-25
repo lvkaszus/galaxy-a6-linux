@@ -1,10 +1,10 @@
-# 2. Fetching the Linux Kernel Sources
+# 2. Choosing a Version and Fetching the Linux Kernel Sources
 
 ## 2.1. Introduction
 
-The Linux kernel sources are tracked in this project as a **git submodule**, placed at the path `external/kernel`, pointing to our own fork of the kernel - `https://github.com/lvkaszus/linux-exynos7870.git` - pinned to a specific, frozen commit.
+The Linux kernel sources are tracked in this project as a **git submodule**, placed at the path `external/kernel`, pointing to the project's own fork of the kernel - `https://github.com/lvkaszus/linux-exynos7870.git` - pinned to a specific, frozen commit.
 
-> 💡 **Important! Why our own fork, and not the canonical kernel.org repository?**
+> 💡 **Important! Why the project's own fork, and not the canonical kernel.org repository?**
 >
 > The fork already contains integrated, committed support for this specific device - a default configuration (`exynos7870_defconfig`), a Device Tree description (`exynos7870-a6lte.dts`), and the drivers required by the Samsung Exynos 7870 chip, which you won't find in any official kernel release (not even the latest mainline). By fetching this submodule, you therefore get sources that are immediately fully ready to compile - with no need to manually add, copy, or patch anything afterward.
 >
@@ -83,7 +83,7 @@ If the previous section showed that the kernel sources haven't been fetched yet,
 
 > ⚠️ **WARNING! The Linux kernel is a very large repository - always use `--depth 1`!**
 >
-> Unlike BusyBox or e2fsprogs, the full history of the Linux kernel spans more than thirty years and weighs **many gigabytes**. A plain `git submodule update --init` (without extra flags) would fetch all of that history - in the vast majority of cases completely unnecessarily, since building the project only requires one specific state of the files. Always add `--depth 1`:
+> Unlike BusyBox or e2fsprogs, the full history of the Linux kernel spans more than thirty years and weighs **many gigabytes**, and building the project only requires one specific state of the files. Always add `--depth 1`:
 >
 > ```bash
 > git submodule update --init --depth 1 external/kernel
@@ -99,11 +99,7 @@ Submodule path 'external/kernel': checked out '<commit_hash>'
 galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
-> 💡 **Important! Why do you have to remember `--depth 1` specifically here?**
->
-> The kernel submodule registered by default in this project is already prepared as a shallow one. However, this alone doesn't guarantee that **every subsequent** fetch of this submodule (e.g. by someone else cloning your project from scratch) will also automatically be shallow. `git submodule update --init` without an explicit `--depth` will by default reach for the full history. That's why we **always** explicitly add `--depth 1` to this particular command - it's the only fully reliable way to guarantee a shallow fetch every time, for everyone using this project.
->
-> There is also an option to permanently save this preference directly in `.gitmodules` (`git config -f .gitmodules submodule.external/kernel.shallow true`), so that even a "bare" `git submodule update --init` (without a manual `--depth`) would by default also be shallow. In this documentation, however, we rely on an explicit `--depth 1` in the command - it is more readable and predictable for the reader than an invisible setting hidden in a configuration file.
+> 💡 **Important!** The kernel submodule is marked as shallow in `.gitmodules` (`shallow = true`), so even a plain `git submodule update --init` or `git clone --recurse-submodules` fetches only the latest commit. We still add `--depth 1` to the command above, so it doesn't depend on that setting. If you ever need the full history, add `--no-recommend-shallow` instead, which overrides it.
 
 > 💡 **Important!**
 >
@@ -175,8 +171,6 @@ git -C external/kernel describe --tags
 
 > 💡 **Important!** Unlike e2fsprogs or BusyBox, we don't use `--exact-match` here - the kernel submodule is, by design, NOT pinned directly to a tag, but to a commit lying a few (or a few dozen) commits past it, containing support for this device. `git describe` without `--exact-match` will therefore give a result in the format `<tag>-<commit_count>-g<hash>` (e.g. `v7.2.12-7-g9cd8855`), which is the expected, correct result here.
 
-**If the outputs above confirm the expected version, the kernel sources are correctly fetched and ready for further preparation and compilation.**
-
 ---
 
-**Once the Linux kernel sources have been fetched correctly (in the default configuration, or after a local variant change), you can move on to the next step, which is preparing the Linux kernel sources for configuration and compilation.**
+**If the outputs above confirm the expected version, the kernel sources are correctly fetched and you can move on to the next step, which is preparing them for configuration and compilation.**

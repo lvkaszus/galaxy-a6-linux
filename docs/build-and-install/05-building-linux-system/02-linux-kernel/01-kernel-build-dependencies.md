@@ -2,7 +2,7 @@
 
 ## 1.1. Introduction
 
-Before we move on to configuring and cross-compiling the Linux kernel for the ARM64 architecture, we need to properly prepare the build environment - that is, install the set of tools and libraries the kernel build process itself requires. These are tools run **on the build machine**, not code that ends up in the final kernel image. This means we install them through the package manager of the system the build will run on, and we do not compile them ourselves.
+Before we move on to configuring and cross-compiling the Linux kernel for the ARM64 architecture, we need to properly prepare the build environment - that is, install the set of tools and libraries the kernel build process itself requires. These are tools run **on the build machine**, not code that ends up in the final kernel image. This means we install them through the package manager of the system the build will run on, and we do not compile them from source.
 
 Some of these dependencies are always required (e.g. the C compiler, `make`), while others only apply to specific kernel configuration options (e.g. `libssl-dev` when module signing is enabled) - the list below covers the set needed for all the typical build scenarios in this project.
 

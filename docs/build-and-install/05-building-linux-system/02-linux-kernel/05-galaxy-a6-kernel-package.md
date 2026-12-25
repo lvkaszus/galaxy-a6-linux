@@ -26,16 +26,28 @@ The package **does not contain** a `modules.dep` file (the dependencies between 
 
 ## 5.3. Verifying the Contents
 
-The package is located in `out/pacman/`. Start with the metadata:
+The package is located in `out/pacman/`. The commands below use a wildcard instead of the version number. Start with the metadata:
 
 ```bash
-pacman -Qip out/pacman/galaxy-a6-7.2.15_exynos7870-2-aarch64.pkg.tar.zst
+pacman -Qip out/pacman/galaxy-a6-[0-9]*-aarch64.pkg.tar.zst
 ```
 
-Example, correct output (the most important fields are shown):
+> 💡 **Important!** On Debian, Ubuntu and Fedora this command normally fails with `failed to initialize alpm library (could not open database)`, because `/var/lib/pacman` doesn't exist there. A one-time fix:
+>
+> ```bash
+> sudo install -d -o "$USER" /var/lib/pacman
+> ```
+>
+> Alternatively, read the same metadata directly from the package without going through `pacman` at all:
+>
+> ```bash
+> bsdtar -xOf out/pacman/galaxy-a6-[0-9]*-aarch64.pkg.tar.zst .PKGINFO
+> ```
+
+Example, correct output (the most important fields are shown, the version number will differ on your system):
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ pacman -Qip out/pacman/galaxy-a6-7.2.15_exynos7870-2-aarch64.pkg.tar.zst
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ pacman -Qip out/pacman/galaxy-a6-[0-9]*-aarch64.pkg.tar.zst
 Name            : galaxy-a6
 Version         : 7.2.15_exynos7870-2
 Description     : The Upstream Linux kernel and modules
@@ -47,7 +59,7 @@ Compressed Size : 16.28 MiB
 Installed Size  : 50.05 MiB
 [...]
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 The name is `galaxy-a6` (set by `PACMAN_PKGBASE`), and the architecture is `aarch64`. The version `7.2.15_exynos7870-2` is made up of the kernel version (`7.2.15`), the `-exynos7870` suffix from the kernel configuration, and the release number (`-2`, section 4.4). `Depends On` is empty, because the kernel's `PKGBUILD` doesn't declare any dependencies.
@@ -55,14 +67,14 @@ The name is `galaxy-a6` (set by `PACMAN_PKGBASE`), and the architecture is `aarc
 Now the contents (modules, DTB files and package metadata have been omitted from the listing):
 
 ```bash
-bsdtar -tvf out/pacman/galaxy-a6-7.2.15_exynos7870-2-aarch64.pkg.tar.zst | grep -v "/kernel/\|/dtb/\|\.\(BUILDINFO\|MTREE\|PKGINFO\)"
-bsdtar -tf out/pacman/galaxy-a6-7.2.15_exynos7870-2-aarch64.pkg.tar.zst | grep -c '\.ko$'
-bsdtar -tf out/pacman/galaxy-a6-7.2.15_exynos7870-2-aarch64.pkg.tar.zst | grep -c '\.dtb$'
-bsdtar -tvf out/pacman/galaxy-a6-7.2.15_exynos7870-2-aarch64.pkg.tar.zst | grep a6lte
+bsdtar -tvf out/pacman/galaxy-a6-[0-9]*-aarch64.pkg.tar.zst | grep -v "/kernel/\|/dtb/\|\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+bsdtar -tf out/pacman/galaxy-a6-[0-9]*-aarch64.pkg.tar.zst | grep -c '\.ko$'
+bsdtar -tf out/pacman/galaxy-a6-[0-9]*-aarch64.pkg.tar.zst | grep -c '\.dtb$'
+bsdtar -tvf out/pacman/galaxy-a6-[0-9]*-aarch64.pkg.tar.zst | grep a6lte
 ```
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ bsdtar -tvf out/pacman/galaxy-a6-7.2.15_exynos7870-2-aarch64.pkg.tar.zst | grep -v "/kernel/\|/dtb/\|\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ bsdtar -tvf out/pacman/galaxy-a6-[0-9]*-aarch64.pkg.tar.zst | grep -v "/kernel/\|/dtb/\|\.\(BUILDINFO\|MTREE\|PKGINFO\)"
 drwxr-xr-x  0 root   root        0 Dec  6 20:02 usr/
 drwxr-xr-x  0 root   root        0 Dec  6 20:02 usr/lib/
 drwxr-xr-x  0 root   root        0 Dec  6 20:02 usr/lib/modules/
@@ -73,16 +85,16 @@ drwxr-xr-x  0 root   root        0 Dec  6 20:02 usr/lib/modules/7.2.15-exynos787
 -rw-r--r--  0 root   root       10 Dec  6 20:02 usr/lib/modules/7.2.15-exynos7870/pkgbase
 -rw-r--r--  0 root   root 22902792 Dec  6 20:02 usr/lib/modules/7.2.15-exynos7870/vmlinuz
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ bsdtar -tf out/pacman/galaxy-a6-7.2.15_exynos7870-2-aarch64.pkg.tar.zst | grep -c '\.ko$'
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ bsdtar -tf out/pacman/galaxy-a6-[0-9]*-aarch64.pkg.tar.zst | grep -c '\.ko$'
 229
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ bsdtar -tf out/pacman/galaxy-a6-7.2.15_exynos7870-2-aarch64.pkg.tar.zst | grep -c '\.dtb$'
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ bsdtar -tf out/pacman/galaxy-a6-[0-9]*-aarch64.pkg.tar.zst | grep -c '\.dtb$'
 22
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ bsdtar -tvf out/pacman/galaxy-a6-7.2.15_exynos7870-2-aarch64.pkg.tar.zst | grep a6lte
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ bsdtar -tvf out/pacman/galaxy-a6-[0-9]*-aarch64.pkg.tar.zst | grep a6lte
 -rw-r--r--  0 root   root    36376 Dec  6 20:02 usr/lib/modules/7.2.15-exynos7870/dtb/exynos/exynos7870-a6lte.dtb
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 The numbers of modules and DTB files depend on the configuration and kernel version, so they may differ for you. The `exynos7870-a6lte.dtb` file **must** be present, and `vmlinuz` must be around 20-25 MB in size (stripped, uncompressed `Image`).
@@ -91,19 +103,19 @@ The most important verification: whether `vmlinuz` is a **raw** image, not a com
 
 ```bash
 mkdir -p build/kernel-check
-bsdtar -xpf out/pacman/galaxy-a6-7.2.15_exynos7870-2-aarch64.pkg.tar.zst -C build/kernel-check usr/lib/modules/7.2.15-exynos7870/vmlinuz usr/lib/modules/7.2.15-exynos7870/pkgbase
-file build/kernel-check/usr/lib/modules/7.2.15-exynos7870/vmlinuz
-cat build/kernel-check/usr/lib/modules/7.2.15-exynos7870/pkgbase
+bsdtar -xpf out/pacman/galaxy-a6-[0-9]*-aarch64.pkg.tar.zst -C build/kernel-check usr/lib/modules
+file build/kernel-check/usr/lib/modules/*/vmlinuz
+cat build/kernel-check/usr/lib/modules/*/pkgbase
 ```
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ file build/kernel-check/usr/lib/modules/7.2.15-exynos7870/vmlinuz
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ file build/kernel-check/usr/lib/modules/7.2.15-exynos7870/vmlinuz
 build/kernel-check/usr/lib/modules/7.2.15-exynos7870/vmlinuz: Linux kernel ARM64 boot executable Image, little-endian, 4K pages
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ cat build/kernel-check/usr/lib/modules/7.2.15-exynos7870/pkgbase
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ cat build/kernel-check/usr/lib/modules/7.2.15-exynos7870/pkgbase
 galaxy-a6
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 The correct result is `Linux kernel ARM64 boot executable Image`. If `file` returns `gzip compressed data`, you omitted `KBUILD_IMAGE=arch/arm64/boot/Image` in the command from section 4.4: build the package again with that flag, since a boot image with a compressed kernel will not boot.

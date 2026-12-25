@@ -16,7 +16,11 @@ From this point on, every subsequent command in this and the following documenta
 
 ## 3.2. Setting the Environment Variables
 
-The kernel configuration and compilation process is controlled by several key environment variables. It's worth setting them once, at the start of the terminal session, so you don't have to repeat them with every subsequent `make` command.
+The kernel configuration and compilation process is controlled by several key environment variables. They are defined in `env.sh` in the project's root directory. Load them once, at the start of the terminal session, so you don't have to repeat them with every subsequent `make` command (the path is relative to `external/kernel`, where we are now):
+
+```bash
+source ../../env.sh
+```
 
 > 💡 **Important!**
 >
@@ -24,36 +28,21 @@ The kernel configuration and compilation process is controlled by several key en
 > - **`export`** - the variable is set for the whole current terminal session, and applies to every subsequent `make` command until you close the terminal,
 > - **As a prefix before the command** (e.g. `ARCH=arm64 make ...`) - the variable only applies to that one specific command.
 >
-> In this documentation we use `export`, because we'll be using the same variables repeatedly over the following steps - this avoids mistakes caused by forgetting to set a variable for one of the commands.
+> In this documentation we use `export` (that is what `env.sh` does), because we'll be using the same variables repeatedly over the following steps - this avoids mistakes caused by forgetting to set a variable for one of the commands.
 
-**`ARCH`** - Specifies the target processor architecture the kernel is built for. The Samsung Galaxy A6 2018 device, based on the Samsung Exynos 7870 processor, runs on the ARM64 (aarch64) architecture, so we set ARM64 as the target architecture:
+Here is what each of the variables does.
 
-```bash
-export ARCH=arm64
-```
+**`ARCH`** - Specifies the target processor architecture the kernel is built for. The Samsung Galaxy A6 2018 device, based on the Samsung Exynos 7870 processor, runs on the ARM64 (aarch64) architecture, so `env.sh` sets it to `arm64`.
 
-**`CROSS_COMPILE`** - The prefix of the cross-toolchain tool names, which we installed in chapter [1. Dependencies for Building the Linux Kernel](01-kernel-build-dependencies.md). The kernel build system will append this prefix to the names of individual tools (e.g. `gcc`, `ld`, `objcopy`), ultimately invoking `aarch64-linux-gnu-gcc`, `aarch64-linux-gnu-ld`, etc. instead of their native counterparts for the build platform:
+**`CROSS_COMPILE`** - The prefix of the cross-toolchain tool names, which we installed in chapter [1. Dependencies for Building the Linux Kernel](01-kernel-build-dependencies.md). The kernel build system will append this prefix to the names of individual tools (e.g. `gcc`, `ld`, `objcopy`), ultimately invoking `aarch64-linux-gnu-gcc`, `aarch64-linux-gnu-ld`, etc. instead of their native counterparts for the build platform. `env.sh` sets it to `aarch64-linux-gnu-`.
 
-```bash
-export CROSS_COMPILE=aarch64-linux-gnu-
-```
+> ⚠️ **WARNING!** Pay attention to the `-` (hyphen) character at the very end of the `CROSS_COMPILE` variable's value! It is part of the prefix. If you ever change this value, don't drop it, or the kernel build system will fail to find the cross-toolchain tools correctly.
 
-> ⚠️ **WARNING!** Pay attention to the `-` (hyphen) character at the very end of the `CROSS_COMPILE` variable's value! It is part of the prefix, and omitting it will make the kernel build system fail to find the cross-toolchain tools correctly.
+**`KBUILD_BUILD_USER`** and **`KBUILD_BUILD_HOST`** - Optional, but recommended variables that override the default "user" and "host" values visible later in the kernel information (`uname -a` and `/proc/version`) on the built system (by default the kernel build system would put your current username and the build machine's hostname here). `env.sh` sets them to `galaxy-a6-linux` and `builder`, and you can change them there if you prefer your own values.
 
-**`KBUILD_BUILD_USER`** and **`KBUILD_BUILD_HOST`** - Optional, but recommended variables that override the default "user" and "host" values visible later in the kernel information (`uname -a` and `/proc/version`) on the built system (by default the kernel build system would put your current username and the build machine's hostname here):
+**`LOCALVERSION`** - Optional variable preventing the automatic appending of a `-dirty` suffix to the kernel version number (visible later e.g. in `uname -a`). By default the kernel build system checks the state of the sources' git repository - if for any reason you change something in the `external/kernel` source tree without committing that change (e.g. while experimenting with your own configuration), it will be recognized as "dirty". Setting this variable to an empty string, which is what `env.sh` does, completely disables this mechanism, regardless of the repository's actual state.
 
-```bash
-export KBUILD_BUILD_USER=galaxy-a6-linux
-export KBUILD_BUILD_HOST=builder
-```
-
-**`LOCALVERSION`** - Optional variable preventing the automatic appending of a `-dirty` suffix to the kernel version number (visible later e.g. in `uname -a`). By default the kernel build system checks the state of the sources' git repository - if for any reason you change something in the `external/kernel` source tree without committing that change (e.g. while experimenting with your own configuration), it will be recognized as "dirty". Setting this variable to an empty string completely disables this mechanism, regardless of the repository's actual state:
-
-```bash
-export LOCALVERSION=""
-```
-
-After setting all the variables above, you can verify they're correct with the command:
+After loading the variables, you can verify they're correct with the command:
 
 ```bash
 echo "ARCH=$ARCH, CROSS_COMPILE=$CROSS_COMPILE, KBUILD_BUILD_USER=$KBUILD_BUILD_USER, KBUILD_BUILD_HOST=$KBUILD_BUILD_HOST, LOCALVERSION=$LOCALVERSION"
@@ -67,7 +56,7 @@ ARCH=arm64, CROSS_COMPILE=aarch64-linux-gnu-, KBUILD_BUILD_USER=galaxy-a6-linux,
 galaxy-a6-linux@builder:~/galaxy-a6-linux/external/kernel$
 ```
 
-> ⚠️ **WARNING!** Variables set via `export` apply only during the current terminal session. If you close the terminal or open a new terminal instance (e.g. a new tab), you'll need to set the environment variables again - otherwise subsequent `make` commands may try to build the kernel for the host's native architecture (e.g. x86-64) instead of ARM64, which will end in errors or unexpected results.
+> ⚠️ **WARNING!** Variables set via `export` apply only during the current terminal session. If you close the terminal or open a new terminal instance (e.g. a new tab), you'll need to load the environment variables again with `source ../../env.sh` (from `external/kernel`) - otherwise subsequent `make` commands may try to build the kernel for the host's native architecture (e.g. x86-64) instead of ARM64, which will end in errors or unexpected results.
 
 ---
 
