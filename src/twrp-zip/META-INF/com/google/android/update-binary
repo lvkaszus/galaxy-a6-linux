@@ -75,6 +75,11 @@ ui_print "USERDATA size: $PARTITION_SIZE bytes"
 awk -v a="$IMG_SIZE" -v b="$PARTITION_SIZE" 'BEGIN { exit (a <= b) ? 0 : 1 }' \
     || abort "ERROR: rootfs.img is larger than the USERDATA partition! Aborting."
 
+# The check after writing reads whole 1 MiB blocks, so the image size must be
+# a multiple of 1 MiB. Done in awk for the same reason as above.
+awk -v a="$IMG_SIZE" 'BEGIN { exit (a % 1048576 == 0) ? 0 : 1 }' \
+    || abort "ERROR: rootfs.img size is not a multiple of 1 MiB! Aborting before writing anything."
+
 ui_print " "
 ui_print "Writing rootfs.img to USERDATA, this will take a few minutes..."
 
@@ -86,12 +91,17 @@ rm -rf "$WORK_DIR"
 
 ui_print "Write finished, verifying checksum..."
 
-# Same overflow risk as above - $(( )) shell arithmetic instead of awk here
-# could silently wrap on a 32-bit build and read back the wrong block count.
-BLOCK_COUNT=$(awk -v s="$IMG_SIZE" 'BEGIN { printf "%d", (s + 4194303) / 4194304 }')
-ACTUAL_SUM=$(dd if="$PARTITION" bs=4M count="$BLOCK_COUNT" 2>/dev/null | head -c "$IMG_SIZE" | sha256sum | awk '{print $1}')
+# Read back exactly IMG_SIZE bytes, in 1 MiB blocks. Don't use
+# `head -c "$IMG_SIZE"` here. The busybox head in TWRP refuses numbers above
+# 4294967295 ("invalid number"), so for images of 4 GiB and larger the
+# checksum was calculated from empty input. The block count comes from awk
+# for the same 32-bit reason as above.
+BLOCK_COUNT=$(awk -v s="$IMG_SIZE" 'BEGIN { printf "%d", s / 1048576 }')
+ACTUAL_SUM=$(dd if="$PARTITION" bs=1M count="$BLOCK_COUNT" 2>/dev/null | sha256sum | awk '{print $1}')
 
 if [ "$ACTUAL_SUM" != "$EXPECTED_SUM" ]; then
+    ui_print "Expected checksum: $EXPECTED_SUM"
+    ui_print "Actual checksum:   $ACTUAL_SUM"
     abort "ERROR: USERDATA checksum does not match rootfs.img from the zip! DO NOT reboot the device - try flashing the zip again."
 fi
 
