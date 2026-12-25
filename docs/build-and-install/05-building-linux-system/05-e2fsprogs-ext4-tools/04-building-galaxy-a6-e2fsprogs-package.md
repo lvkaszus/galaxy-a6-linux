@@ -21,8 +21,8 @@ cd ../..
 `CARCH=aarch64` and `-d` are explained in section 1.6 of the part on environment setup. The build takes a dozen or so seconds. `./configure` and `make` print several hundred lines, so the middle part is omitted in the example below (`[...]`):
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ cd packages/galaxy-a6-e2fsprogs
-[galaxy-a6-linux@builder galaxy-a6-e2fsprogs]$ CARCH=aarch64 makepkg -f -d
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ cd packages/galaxy-a6-e2fsprogs
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-e2fsprogs$ CARCH=aarch64 makepkg -f -d
 ==> Making package: galaxy-a6-e2fsprogs 1.47.4-1 (Sun Dec  6 20:32:24 2026)
 ==> WARNING: Skipping dependency checks.
 ==> Retrieving sources...
@@ -59,9 +59,9 @@ make[1]: Leaving directory '/home/galaxy-a6-linux/galaxy-a6-linux/build/pacman/g
 ==> Leaving fakeroot environment.
 ==> Finished making: galaxy-a6-e2fsprogs 1.47.4-1 (Sun Dec  6 20:32:33 2026)
 
-[galaxy-a6-linux@builder galaxy-a6-e2fsprogs]$ cd ../..
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-e2fsprogs$ cd ../..
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 > 💡 **Important!** The `MAKEINFO libext2fs.info` line only appears when `texinfo` is present on the computer. Without it, `./configure` prints `Makeinfo is missing. Info documentation will not be built.`, and the build finishes just as successfully (see section 1.2). The `Skipping dependency checks` warning is a result of the `-d` option and is expected here.
@@ -71,13 +71,13 @@ make[1]: Leaving directory '/home/galaxy-a6-linux/galaxy-a6-linux/build/pacman/g
 ## 4.3. Verifying the Package Contents
 
 ```bash
-bsdtar -tvf out/pacman/galaxy-a6-e2fsprogs-1.47.4-1-aarch64.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+bsdtar -tvf out/pacman/galaxy-a6-e2fsprogs-*-aarch64.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
 ```
 
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ bsdtar -tvf out/pacman/galaxy-a6-e2fsprogs-1.47.4-1-aarch64.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ bsdtar -tvf out/pacman/galaxy-a6-e2fsprogs-*-aarch64.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
 drwxr-xr-x  0 root   root        0 Dec  6 20:32 usr/
 drwxr-xr-x  0 root   root        0 Dec  6 20:32 usr/lib/
 drwxr-xr-x  0 root   root        0 Dec  6 20:32 usr/lib/galaxy-a6/
@@ -90,7 +90,7 @@ drwxr-xr-x  0 root   root        0 Dec  6 20:32 usr/lib/galaxy-a6/stage1/root/sb
 -rwxr-xr-x  0 root   root   510032 Dec  6 20:32 usr/lib/galaxy-a6/stage1/root/sbin/mke2fs
 -rwxr-xr-x  0 root   root   497160 Dec  6 20:32 usr/lib/galaxy-a6/stage1/root/sbin/tune2fs
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 There should be exactly five files with `-rwxr-xr-x` permissions and `root root` ownership. The sizes may differ slightly on your machine.
@@ -103,7 +103,7 @@ Extract the files from the package into a working directory and check their type
 
 ```bash
 mkdir -p build/e2fsprogs-check
-bsdtar -xf out/pacman/galaxy-a6-e2fsprogs-1.47.4-1-aarch64.pkg.tar.zst -C build/e2fsprogs-check usr
+bsdtar -xf out/pacman/galaxy-a6-e2fsprogs-*-aarch64.pkg.tar.zst -C build/e2fsprogs-check usr
 cd build/e2fsprogs-check/usr/lib/galaxy-a6/stage1/root/sbin
 file *
 ./e2fsck -V
@@ -114,26 +114,26 @@ cd ../../../../../../../..
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ cd build/e2fsprogs-check/usr/lib/galaxy-a6/stage1/root/sbin
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ cd build/e2fsprogs-check/usr/lib/galaxy-a6/stage1/root/sbin
 
-[galaxy-a6-linux@builder sbin]$ file *
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/e2fsprogs-check/usr/lib/galaxy-a6/stage1/root/sbin$ file *
 debugfs:  ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), static-pie linked, stripped
 dumpe2fs: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), static-pie linked, stripped
 e2fsck:   ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), static-pie linked, stripped
 mke2fs:   ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), static-pie linked, stripped
 tune2fs:  ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), static-pie linked, stripped
 
-[galaxy-a6-linux@builder sbin]$ ./e2fsck -V
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/e2fsprogs-check/usr/lib/galaxy-a6/stage1/root/sbin$ ./e2fsck -V
 e2fsck 1.47.4 (6-Mar-2025)
 	Using EXT2FS Library version 1.47.4, 6-Mar-2025
 
-[galaxy-a6-linux@builder sbin]$ ./mke2fs -V
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/e2fsprogs-check/usr/lib/galaxy-a6/stage1/root/sbin$ ./mke2fs -V
 mke2fs 1.47.4 (6-Mar-2025)
 	Using EXT2FS Library version 1.47.4
 
-[galaxy-a6-linux@builder sbin]$ cd ../../../../../../../..
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/e2fsprogs-check/usr/lib/galaxy-a6/stage1/root/sbin$ cd ../../../../../../../..
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 The correct result is `ARM aarch64`, `static-pie linked` and `stripped` for all five files, and version `1.47.4` in both tools.

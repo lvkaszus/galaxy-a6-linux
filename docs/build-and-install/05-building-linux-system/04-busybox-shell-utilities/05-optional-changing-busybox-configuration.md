@@ -25,38 +25,49 @@ cp ../../src/configs/busybox.config .config
 
 ---
 
-## 5.3. [OPTIONAL] Fixing `menuconfig` on GCC 14 or Newer
+## 5.3. Fixing `menuconfig` on GCC 14 or Newer
 
-If `make menuconfig` (section 5.4) returns an `Unable to find the ncurses libraries` error, even though the `ncurses` library is installed, apply the provided patch. From inside the private copy (`build/busybox-config`), first check that it applies cleanly, without actually applying it (a "dry run"):
-
-```bash
-git apply --check ../../src/patches/busybox/1_36_stable/0001-kconfig-lxdialog-fix-check-lxdialog.sh-for-GCC-14.patch
-```
-
-If the command returns no message, apply the patch:
-
-```bash
-git apply ../../src/patches/busybox/1_36_stable/0001-kconfig-lxdialog-fix-check-lxdialog.sh-for-GCC-14.patch
-```
-
-> 💡 **Important!** Instead of `git apply` you can use the classic `patch` tool:
->
-> ```bash
-> patch -p1 --dry-run < ../../src/patches/busybox/1_36_stable/0001-kconfig-lxdialog-fix-check-lxdialog.sh-for-GCC-14.patch
-> patch -p1 < ../../src/patches/busybox/1_36_stable/0001-kconfig-lxdialog-fix-check-lxdialog.sh-for-GCC-14.patch
-> ```
-
-**Description of the patch.** It fixes a known, reported BusyBox bug ([Bug #16186 - "make menuconfig exiting because of ncurses error"](https://web.archive.org/web/20241009202342/https://bugs.busybox.net/show_bug.cgi?id=16186)), which shows up on build machines with **GCC version 14 or newer**. Without the patch, `make menuconfig` fails with a misleading message, even though `ncurses` is correctly installed:
+On build machines with **GCC 14 or newer** (for example Debian 13, Fedora 40 and newer, current Arch Linux and newer Ubuntu releases), `make menuconfig` (section 5.4) fails right away with this error, even though the ncurses development package (`libncurses-dev`, or `ncurses-devel` on Fedora) is installed:
 
 ```
 *** Unable to find the ncurses libraries or the
 *** required header files.
 *** 'make menuconfig' requires the ncurses libraries.
-***
-*** Install ncurses (ncurses-devel) and try again.
-***
-make[3]: *** [.../scripts/kconfig/lxdialog/Makefile:15: scripts/kconfig/lxdialog/dochecklxdialog] Error 1
 ```
+
+Reinstalling ncurses won't help. The error message suggests a missing dependency, but the actual issue is a bug in the BusyBox sources (described below). The patch in this section fixes it. Check your compiler version first:
+
+```bash
+gcc --version
+```
+
+If it reports version 14 or newer, apply the patch before running `make menuconfig`.
+
+> 💡 **Important!** Apply the patch in the **private copy** `build/busybox-config` created in section 5.2, not in the `external/packages/busybox` submodule, which stays untouched.
+
+From inside the private copy (`build/busybox-config`), first check that the patch applies cleanly, without actually applying it (a "dry run"):
+
+```bash
+patch -p1 --dry-run < ../../src/patches/busybox/1_36_stable/0001-kconfig-lxdialog-fix-check-lxdialog.sh-for-GCC-14.patch
+```
+
+If the command reports no errors, apply the patch:
+
+```bash
+patch -p1 < ../../src/patches/busybox/1_36_stable/0001-kconfig-lxdialog-fix-check-lxdialog.sh-for-GCC-14.patch
+```
+
+Verify that the patch took effect:
+
+```bash
+grep -n 'int main' scripts/kconfig/lxdialog/check-lxdialog.sh
+```
+
+The command must print the line containing `int main() { return 0; }`. If it prints nothing, the patch was not applied.
+
+> ⚠️ **WARNING!** Don't use `git apply` here. `build/busybox-config` is inside the `galaxy-a6-linux` repository, so `git apply` counts the paths in the patch from the root of that repository instead of from the current directory, and skips the patch without any error. `patch -p1` has no such problem.
+
+**Description of the patch.** It fixes a known BusyBox bug ([Bug #16186 - "make menuconfig exiting because of ncurses error"](https://web.archive.org/web/20241009202342/https://bugs.busybox.net/show_bug.cgi?id=16186)).
 
 The real cause is the `check-lxdialog.sh` script, which tries to compile a minimal test program written as `main() {}`. The missing explicit return type (`int`) was, for decades, only a compiler warning, and GCC 14 raised it to an error (`-Wimplicit-int`). The compilation test fails, and the script incorrectly interprets this as a missing `ncurses` library. The patch adds an explicit return type and removes the `2>/dev/null` redirection, so that any other, genuine ncurses-related error will show its real content:
 
