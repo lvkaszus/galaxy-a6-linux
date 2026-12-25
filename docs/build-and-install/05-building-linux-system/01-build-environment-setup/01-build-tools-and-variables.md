@@ -20,26 +20,13 @@ This chapter sets up everything shared by the build of every one of these packag
 
 ## 1.3. Installing the Tools
 
-> ⚠️ **WARNING!** We verified building packages in this documentation **only on Arch Linux** (`makepkg` version 7.1.0). The `makepkg` package also exists in the Debian (bookworm 6.0.2, trixie 7.0.0), Ubuntu (24.04: 6.0.2) and Fedora (`pacman` 7.1.0) repositories, but the commands for those distributions **were not tested by us**, and Debian 12 and Ubuntu 24.04 ship an older version of `makepkg` than the one we built with.
-
-<details markdown="1" open>
-<summary><strong>Arch Linux</strong></summary>
-
-```bash
-sudo pacman -Syu --needed base-devel
-```
-
-The `base-devel` group contains `pacman` with `makepkg`, `fakeroot`, and the build tools.
-
-</details>
-
 <details markdown="1">
 <summary><strong>Debian</strong></summary>
 
 ```bash
 sudo apt update
 
-sudo apt install -y makepkg pacman-package-manager fakeroot libarchive-tools
+sudo apt install -y makepkg pacman-package-manager fakeroot libarchive-tools tree
 ```
 
 </details>
@@ -50,7 +37,7 @@ sudo apt install -y makepkg pacman-package-manager fakeroot libarchive-tools
 ```bash
 sudo apt update
 
-sudo apt install -y makepkg pacman-package-manager fakeroot libarchive-tools
+sudo apt install -y makepkg pacman-package-manager fakeroot libarchive-tools tree
 ```
 
 </details>
@@ -59,8 +46,19 @@ sudo apt install -y makepkg pacman-package-manager fakeroot libarchive-tools
 <summary><strong>Fedora</strong></summary>
 
 ```bash
-sudo dnf install -y pacman fakeroot bsdtar
+sudo dnf install -y pacman fakeroot bsdtar tree
 ```
+
+</details>
+
+<details markdown="1" open>
+<summary><strong>Arch Linux</strong></summary>
+
+```bash
+sudo pacman -Syu --needed base-devel tree
+```
+
+The `base-devel` group contains `pacman` with `makepkg`, `fakeroot`, and the build tools. `tree` isn't part of that group and is listed separately.
 
 </details>
 
@@ -75,12 +73,12 @@ makepkg --version
 Example, correct output (the version number may differ):
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ makepkg --version
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ makepkg --version
 makepkg (pacman) 7.1.0
 Copyright (c) 2006-2025 Pacman Development Team <pacman-dev@lists.archlinux.org>.
 Copyright (C) 2002-2006 Judd Vinet <jvinet@zeroflux.org>.
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 ---
@@ -92,11 +90,14 @@ Following this documentation's convention, working files go into `build/`, and t
 ```bash
 export BUILDDIR="$PWD/build/pacman"
 export PKGDEST="$PWD/out/pacman"
+export PKGEXT=".pkg.tar.zst"
 
 mkdir -p "$BUILDDIR" "$PKGDEST"
 ```
 
-> 💡 **Important!** These variables apply only to the current terminal session. If you close it, set them again from the project's root directory before building the next package - without them, `makepkg` would leave the working files and the finished package inside the directory that holds the `PKGBUILD`, within the repository.
+> 💡 **Important!** This project has a ready-made `env.sh` file in the project's root directory, with these and the other variables used in this documentation (kernel, rootfs). The variables are only available in the current terminal session, so after opening a new one, run `source ./env.sh` from the project directory before running `makepkg`. Otherwise, the build files and resulting package will end up in the directory containing the `PKGBUILD`.
+
+> 💡 **Important!** On distributions other than Arch Linux, `makepkg` may build `.pkg.tar.gz` instead of `.pkg.tar.zst`, but the rest of this documentation expects `.zst`. Setting `PKGEXT` once here covers every `makepkg` call later on. Make sure `zstd` is installed.
 
 ---
 
@@ -130,6 +131,12 @@ CARCH=aarch64 makepkg -f -d      # packages compiled for the phone (ARM64)
   The `CARCH` variable also sets the architecture recorded in the finished package (`Architecture : aarch64`). The `-A` (`--ignorearch`) option would work around this error, but it would mark the package as `x86_64`, so we don't use it.
 
 > 💡 **Important!** Packages with `arch=('any')` (services, scripts, firmware, Stage 1 files) contain only files and shell scripts, so they build without `CARCH`. The same `pacman -U` will later install them into the ARM64 rootfs.
+
+> 💡 **Important!** On build hosts other than Arch Linux, `makepkg` may print `failed to initialize alpm library ... could not create database`. It's harmless and only means that the `.BUILDINFO` in the package has an empty list of installed packages.
+>
+> You may also see `libfakeroot internal error: payload not recognized!`. If you do, check that the files in the package are owned by `root:root`.
+
+> 💡 **Important!** If you built any package before setting `PKGEXT`, delete the leftover `.tar.gz` files from `out/pacman/`. The `galaxy-a6-[0-9]*` pattern used in later chapters matches both extensions.
 
 ---
 
