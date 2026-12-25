@@ -170,7 +170,7 @@ galaxy-a6-linux@builder:~/tmp$
 >
 > Newer versions of GCC compile executables as **PIE (Position Independent Executable)** by default - meaning they can be loaded at any address in memory (a mechanism supporting ASLR, making potential exploits harder) - this happens even with the `-static` flag explicitly given. The result is a hybrid `static-pie` file: fully static (zero dependency on shared libraries), while also carrying a minimal, self-contained relocation mechanism instead of being linked against a fixed address.
 >
-> Functionally this makes no difference for our purposes - the kernel will run such a file directly, exactly like a traditional static file, with no need for any external loader. This project deliberately **leaves PIE enabled** for files headed into the initramfs, treating it as an extra, practically free layer of hardening.
+> Functionally this makes no difference for this project's purposes - the kernel will run such a file directly, exactly like a traditional static file, with no need for any external loader. This project deliberately **leaves PIE enabled** for files headed into the initramfs, treating it as an extra, practically free layer of hardening.
 >
 > If for some reason you wanted a traditional, "plain" static file without PIE, you can force it with the additional `-no-pie` flag (`aarch64-linux-musl-gcc -static -no-pie -o hello hello.c`) - this is, however, neither required nor recommended for this project.
 
