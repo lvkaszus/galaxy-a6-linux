@@ -43,7 +43,7 @@ Clicking a version opens its download page, showing the firmware's details (AP/C
   <img src="../assets/samfw_multi_csc_details.jpg" alt="The firmware download page, with the CSC VERSION field showing a different underlying code than the searched-for CSC, and the download buttons below it" width="1000">
 </p>
 
-Click one of the download buttons (e.g. **Download on Browser**) to start the download. The file downloads as a ready-made `.zip` archive, containing the `.tar.md5` files (AP, BL, CP, CSC/HOME_CSC) - just like in method 1 (section 4.3). Wait for it to finish completely before moving on.
+Click one of the download buttons (e.g. **Download on Browser**) to start the download. The file downloads as a ready-made `.zip` archive, containing the `.tar.md5` files (AP, BL, CP, CSC/HOME_CSC), the same five files that method 1 saves directly (section 4.3). Unlike in method 1, you unpack the zip yourself, in section 6.1. Wait for it to finish completely before moving on.
 
 <p align="center">
   <img src="../assets/samfw_download_progress.jpg" alt="The firmware download in progress, showing its percentage and transfer speed" width="1000">

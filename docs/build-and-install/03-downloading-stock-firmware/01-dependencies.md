@@ -9,7 +9,7 @@ This part doesn't require any compiler or cross-toolchain (those show up later i
 | Package / Dependency | What it's used for |
 | --- | --- |
 | `curl` | Downloading files over HTTP/HTTPS (the samloader-rs binary, GitHub API requests, downloading firmware) |
-| `unzip` | Unpacking `.zip` archives (the samloader-rs binary, the downloaded firmware) |
+| `unzip` | Unpacking `.zip` archives (the samloader-rs binary, and the firmware zip if you download it with method 2) |
 
 > 💡 **Important!** `grep`, `basename`, and `chmod`, used in the following chapters, are standard GNU coreutils tools - present on every Linux system without a separate install, so they haven't been listed in the table above.
 

@@ -9,7 +9,7 @@ mkdir -p ../../out/stock-firmware
 cp -p *.tar.md5 ../../out/stock-firmware/
 ```
 
-> 💡 We copy only the `.tar.md5` files (unpacked in section 6.1), not the original `.zip` - these files are what you actually need (for Heimdall after unpacking, or as the source of the WiFi/Bluetooth blobs later in the documentation).
+> 💡 We copy only the `.tar.md5` files (saved by samloader-rs in section 4.3, or unpacked in section 6.1 with method 2), not any `.zip` - these files are what you actually need (for Heimdall after unpacking, or as the source of the WiFi/Bluetooth blobs later in the documentation).
 
 ## 7.2. Verification
 
