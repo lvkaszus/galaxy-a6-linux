@@ -38,7 +38,7 @@ You should see `CheckSpace` uncommented and no standalone `DisableSandbox`:
 40:#DisableSandboxSyscalls
 ```
 
-`#DisableSandboxFilesystem` and `#DisableSandboxSyscalls` are the default, always-commented-out lines in `pacman.conf`, unrelated to our change - we didn't add them and there's no need to touch them. `DisableSandbox` (without either of these two suffixes, exactly the line we added in chapter 5 of this part) should be completely gone from the file, and `CheckSpace` should be back to its uncommented state - just as it is by default in an untouched `pacman.conf` from the ALARM base image.
+`#DisableSandboxFilesystem` and `#DisableSandboxSyscalls` are the default, always-commented-out lines in `pacman.conf`, unrelated to those workarounds - we didn't add them and there's no need to touch them. `DisableSandbox` (without either of these two suffixes, exactly the line we added in chapter 5 of this part) should be completely gone from the file, and `CheckSpace` should be back to its uncommented state - just as it is by default in an untouched `pacman.conf` from the ALARM base image.
 
 ---
 
@@ -297,7 +297,7 @@ Total Removed Size:  993.43 MiB
 [root@builder /]#
 ```
 
-The `Updating linux initcpios...` hook rebuilds both of our own kernel's initramfs images along the way (the same as in section 5.5) - this is harmless, the images' contents don't change.
+The `Updating linux initcpios...` hook rebuilds both initramfs images of the project's kernel along the way (the same as in section 5.5) - this is harmless, the images' contents don't change.
 
 > 💡 **Important!** We don't use `-s` here (which would also remove unused dependencies), because the only dependency of these packages is `linux-firmware-whence`, which we want to keep. We remove the meta-package together with its subpackages in a single transaction, so `pacman` doesn't complain about broken dependencies.
 

@@ -57,7 +57,7 @@ cat >> /etc/hosts << EOF
 EOF
 ```
 
-> 💡 The `127.0.0.1 localhost` and `::1 localhost` lines are already in `/etc/hosts` from the ALARM base image - we only add the hostname entry, to avoid duplicates. The format `127.0.1.1 <hostname>.localdomain <hostname>` (the full domain name first, the short name second) is a standard convention on Arch Linux - you can verify this with the `cat /etc/hosts` command on your build host.
+> 💡 The `127.0.0.1 localhost` and `::1 localhost` lines are already in `/etc/hosts` from the ALARM base image - we only add the hostname entry, to avoid duplicates. The format `127.0.1.1 <hostname>.localdomain <hostname>` (the full domain name first, the short name second) is a standard convention on Arch Linux.
 
 ---
 
@@ -334,13 +334,13 @@ zram-size = ram / 2
 
 > 💡 **Important!** The file lives in `/usr/lib/systemd/`, because that's where `zram-generator` reads configuration provided by packages, with the lowest priority. If you want to change the zram size, don't edit this file (the package will overwrite it on update), but instead create your own `/etc/systemd/zram-generator.conf` with the same `[zram0]` section - the file in `/etc` always wins.
 
-> 💡 **Important!** `zram-size = ram / 2` is the **upper limit on the amount of uncompressed data** that fits on the device, not the amount of memory zram occupies right away. It occupies as much RAM as the compressed data on it actually takes up (usually several times less than the source data), and an empty zram takes up almost nothing. The compression algorithm is `zstd`, the default in our kernel (`CONFIG_ZRAM_DEF_COMP="zstd"`), so there's no need to set it separately. You can change the value to suit your own needs, e.g. to `ram` or `ram * 0.75`.
+> 💡 **Important!** `zram-size = ram / 2` is the **upper limit on the amount of uncompressed data** that fits on the device, not the amount of memory zram occupies right away. It occupies as much RAM as the compressed data on it actually takes up (usually several times less than the source data), and an empty zram takes up almost nothing. The compression algorithm is `zstd`, the default in the project's kernel (`CONFIG_ZRAM_DEF_COMP="zstd"`), so there's no need to set it separately. You can change the value to suit your own needs, e.g. to `ram` or `ram * 0.75`.
 
 ---
 
 ## 6.11. Wi-Fi Regulatory Country
 
-The allowed channels, transmit power, and DFS rules in Wi-Fi depend on the country. Without any setting, the country comes from the card's NVRAM file (`ccode=GB` in our `brcmfmac43456-sdio.txt`), and the kernel's global domain is `00` (world). We set our own country via a `cfg80211` module option, which takes effect as soon as it's loaded, even before `brcmfmac`:
+The allowed channels, transmit power, and DFS rules in Wi-Fi depend on the country. Without any setting, the country comes from the card's NVRAM file (`ccode=GB` in the project's `brcmfmac43456-sdio.txt`), and the kernel's global domain is `00` (world). We set the country via a `cfg80211` module option, which takes effect as soon as it's loaded, even before `brcmfmac`:
 
 ```bash
 echo "options cfg80211 ieee80211_regdom=$ROOTFS_WIFI_COUNTRY" > /etc/modprobe.d/cfg80211-regdom.conf
@@ -377,7 +377,7 @@ country PL: DFS-ETSI
 
 ## 6.12. [OPTIONAL] Graphical Environment
 
-If you installed the packages from section [5.8. Graphical Environment](05-updating-system-and-installing-packages-in-chroot.md#58-optional-graphical-environment) of the previous chapter (`xorg-server`, `xfce4`, `sddm`, `qt6-virtualkeyboard`, `onboard`), perform these three steps as well - without them, `sddm` won't start, the login screen won't have an on-screen keyboard, and there'll be no way to type anything once inside the XFCE desktop itself.
+If you installed the packages from section [5.8. Graphical Environment](05-updating-system-and-installing-packages-in-chroot.md#58-optional-graphical-environment) of the previous chapter (`xorg-server`, `xfce4`, `sddm`, `qt6-virtualkeyboard`, `onboard`, `network-manager-applet`, `blueman`), perform these three steps as well - without them, `sddm` won't start, the login screen won't have an on-screen keyboard, and there'll be no way to type anything once inside the XFCE desktop itself.
 
 Enable the `sddm` service, the same way as the other services in section 6.9:
 
@@ -447,7 +447,7 @@ Exec=onboard
 
 ---
 
-## 6.13. [OPTIONAL!] Pre-configured Wi-Fi Network
+## 6.13. [OPTIONAL] Pre-configured Wi-Fi Network
 
 The phone doesn't have a convenient keyboard, so without this step, after the first boot you'd have to connect a keyboard through an OTG adapter to pick a network in `nmtui`, or use the graphical environment (if you installed it earlier) with the on-screen keyboard and pick a network in the network manager. Instead, you can save your network's profile into the rootfs right now. `NetworkManager` loads all the profiles from `/etc/NetworkManager/system-connections/` at startup and connects to the network that has `autoconnect` enabled, as soon as the `wlan0` interface appears.
 

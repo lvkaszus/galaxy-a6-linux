@@ -14,7 +14,7 @@ However, the image from section 5.5 was created **before** the `/etc/vconsole.co
 
 ## 7.2. The Package's `mkinitcpio` Configuration
 
-The Stage 2 configuration is provided by the `galaxy-a6-system` package (chapter 10, section 3.3), so you don't edit any files here. Just check that our hook list is in effect:
+The Stage 2 configuration is provided by the `galaxy-a6-system` package (chapter 10, section 3.3), so you don't edit any files here. Just check that the project's hook list is in effect:
 
 ```bash
 grep "^HOOKS" /etc/mkinitcpio.conf.d/galaxy-a6.conf

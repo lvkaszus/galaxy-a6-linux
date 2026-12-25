@@ -29,7 +29,7 @@ cat /etc/os-release
 Example output (you'll see your host distribution's own description here, what matters is that it's **not** `Arch Linux ARM`, as in the chroot):
 
 ```
-[root@builder galaxy-a6-linux]# cat /etc/os-release
+root@builder:/home/galaxy-a6-linux/galaxy-a6-linux# cat /etc/os-release
 NAME="Arch Linux"
 PRETTY_NAME="Arch Linux"
 ID=arch
@@ -42,7 +42,7 @@ BUG_REPORT_URL="https://gitlab.archlinux.org/groups/archlinux/-/issues"
 PRIVACY_POLICY_URL="https://terms.archlinux.org/docs/privacy-policy/"
 LOGO=archlinux-logo
 
-[root@builder galaxy-a6-linux]#
+root@builder:/home/galaxy-a6-linux/galaxy-a6-linux#
 ```
 
 ---
@@ -72,7 +72,7 @@ LOGO=archlinux-logo
 > Example, correct output (the path depends on where you keep the project):
 >
 > ```
-> [root@builder galaxy-a6-linux]# grep "rootfs/root/dev \|rootfs/root/dev/pts \|rootfs/root/sys \|rootfs/root/sys/fs/cgroup \|rootfs/root/proc " /proc/self/mountinfo
+> root@builder:/home/galaxy-a6-linux/galaxy-a6-linux# grep "rootfs/root/dev \|rootfs/root/dev/pts \|rootfs/root/sys \|rootfs/root/sys/fs/cgroup \|rootfs/root/proc " /proc/self/mountinfo
 > 71 44 0:53 / /home/galaxy-a6-linux/galaxy-a6-linux/build/rootfs/root/proc rw,relatime - proc /proc rw
 > 375 44 0:27 / /home/galaxy-a6-linux/galaxy-a6-linux/build/rootfs/root/sys rw,nosuid,nodev,noexec,relatime - sysfs sysfs rw
 > 387 375 0:31 / /home/galaxy-a6-linux/galaxy-a6-linux/build/rootfs/root/sys/fs/cgroup rw,nosuid,nodev,noexec,relatime - cgroup2 cgroup2 rw,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting
@@ -83,7 +83,7 @@ LOGO=archlinux-logo
 > 700 699 0:78 / /home/galaxy-a6-linux/galaxy-a6-linux/build/rootfs/root/dev/pts rw,relatime - devpts devpts rw,mode=600,ptmxmode=000
 > 835 700 0:65 / /home/galaxy-a6-linux/galaxy-a6-linux/build/rootfs/root/dev/pts rw,relatime - devpts devpts rw,mode=600,ptmxmode=000
 >
-> [root@builder galaxy-a6-linux]#
+> root@builder:/home/galaxy-a6-linux/galaxy-a6-linux#
 > ```
 >
 > For comparison, the same `cgroup2` mount on the host itself (`/sys/fs/cgroup`) **has** a `shared:7` field - it's exactly this difference that protects it from being unmounted together with the copy in the chroot. In the chroot copy (the line with `387`), the `shared:` field is already gone.
@@ -109,9 +109,9 @@ for d in dev proc sys dev/pts; do findmnt "$ROOTFS_ROOT_DIR/$d"; done
 Example, correct output (i.e. no output at all):
 
 ```
-[root@builder galaxy-a6-linux]# for d in dev proc sys dev/pts; do findmnt "$ROOTFS_ROOT_DIR/$d"; done
+root@builder:/home/galaxy-a6-linux/galaxy-a6-linux# for d in dev proc sys dev/pts; do findmnt "$ROOTFS_ROOT_DIR/$d"; done
 
-[root@builder galaxy-a6-linux]#
+root@builder:/home/galaxy-a6-linux/galaxy-a6-linux#
 ```
 
 None of the four calls should return anything - if any of them does, go back to section 9.3, check whether you actually detached the propagation (the `grep` on `/proc/self/mountinfo`) before unmounting, and try again.

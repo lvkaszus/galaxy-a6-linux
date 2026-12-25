@@ -8,7 +8,7 @@ Unlike all the previous parts of this documentation, this chapter isn't about co
 >
 > This chapter only covers dependencies needed on the **build host** (your computer). Dependencies inside the chroot itself (e.g. `gnupg`, required by `pacman-key`) are already part of the ALARM base image and will be covered in the chapter on system configuration in the chroot.
 
-To compile the kernel, BusyBox, and e2fsprogs, we used the musl cross-toolchain - it isn't needed here. The ALARM base image already contains ready-made, compiled ARM64 binaries, which we run directly on the host thanks to `qemu-user-static`, instead of compiling anything ourselves.
+To compile the kernel, BusyBox, and e2fsprogs, we used the musl cross-toolchain - it isn't needed here. The ALARM base image already contains ready-made, compiled ARM64 binaries, which we run directly on the host thanks to `qemu-user-static`, instead of compiling anything.
 
 ---
 
@@ -18,6 +18,7 @@ To compile the kernel, BusyBox, and e2fsprogs, we used the musl cross-toolchain 
 | ------------------------| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bsdtar` (package `libarchive-tools` / `libarchive`) | Unpacks the ALARM base image archive while preserving extended attributes (`xattrs`), ACLs, and numeric owner IDs (`--numeric-owner`) - this is the tool officially recommended by the Arch Linux ARM project for this purpose. |
 | `getfattr` (package `attr`) | Reads extended file attributes (`xattrs`). We use it to check that `security.capability`-type permissions (e.g. on `newuidmap`) survived unpacking the base image (chapter [3. Unpacking the Base Image](03-unpacking-base-image.md)) and made it into the finished `rootfs.img` image (chapter [10. Building the rootfs.img Image](10-building-rootfs-img.md)). |
+| `gpg` (package `gnupg` / `gnupg2`) | Verifies the GPG signature of the ALARM base image (chapter [2. Fetching and Verifying the Base Image](02-fetching-and-verifying-base-image.md)). |
 
 > 💡 **Important!**
 >
@@ -51,7 +52,7 @@ To compile the kernel, BusyBox, and e2fsprogs, we used the musl cross-toolchain 
 ```bash
 sudo apt update
 
-sudo apt install -y libarchive-tools attr
+sudo apt install -y libarchive-tools attr gnupg
 ```
 
 </details>
@@ -62,7 +63,7 @@ sudo apt install -y libarchive-tools attr
 ```bash
 sudo apt update
 
-sudo apt install -y libarchive-tools attr
+sudo apt install -y libarchive-tools attr gnupg
 ```
 
 </details>
@@ -71,7 +72,7 @@ sudo apt install -y libarchive-tools attr
 <summary><strong>Fedora</strong></summary>
 
 ```bash
-sudo dnf install -y bsdtar attr
+sudo dnf install -y bsdtar attr gnupg2
 ```
 
 </details>
@@ -80,7 +81,7 @@ sudo dnf install -y bsdtar attr
 <summary><strong>Arch Linux</strong></summary>
 
 ```bash
-sudo pacman -Syu --needed libarchive attr
+sudo pacman -Syu --needed libarchive attr gnupg
 ```
 
 </details>
@@ -89,11 +90,12 @@ sudo pacman -Syu --needed libarchive attr
 
 ## 1.4. Verifying the Installed Tools
 
-After installing the dependencies, let's check the versions of both tools:
+After installing the dependencies, let's check the versions of all three tools:
 
 ```bash
 bsdtar --version
 getfattr --version
+gpg --version | head -n 1
 ```
 
 Example, correct output (version numbers may differ):
@@ -104,6 +106,9 @@ bsdtar 3.8.11 - libarchive 3.8.11 zlib/1.4 liblzma/5.8.4 bz2lib/1.0.8 liblz4/1.1
 
 galaxy-a6-linux@builder:~/galaxy-a6-linux$ getfattr --version
 getfattr 2.6.0
+
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ gpg --version | head -n 1
+gpg (GnuPG) 2.4.9
 
 galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```

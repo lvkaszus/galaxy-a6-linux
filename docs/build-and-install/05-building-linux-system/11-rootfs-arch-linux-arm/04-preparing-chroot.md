@@ -8,11 +8,11 @@ A plain `chroot` only changes what a process sees as its filesystem root - by it
 >
 > The binaries inside `ROOTFS_ROOT_DIR` are native ARM64 binaries - it's `qemu-user-static` together with `binfmt_misc`, configured in chapter [2. ARM64 Emulation on the Build Host](../01-build-environment-setup/02-arm64-emulation-on-build-host.md) of the build environment setup part, that makes running them on an x86-64 host possible - `chroot` alone would accomplish nothing here without this mechanism. You don't need to configure anything extra in this chapter for this, as long as the verification in section 2.4 of that chapter was positive - it's just worth making sure the `F` flag is present in the output of `cat /proc/sys/fs/binfmt_misc/qemu-aarch64` (see section 4.5 of this chapter, where we come back to this topic).
 
-We continue, being in the project's root directory, with the `ROOTFS_BUILD_DIR` and `ROOTFS_ROOT_DIR` variables from the previous chapters still set.
+We continue, being in the project's root directory, with the variables from `env.sh` still set.
 
 > ⚠️ **WARNING! We perform this entire chapter as actual root!**
 >
-> You stay in the same root session that you opened with `su -` (or `sudo -i`) in section 3.2 of the previous chapter, to unpack the base image - you don't leave it and go back to your regular user. Mounting `/proc`, `/sys`, `/dev`, and `/dev/pts` (section 4.2) requires root privileges just like unpacking in the previous chapter - for the same reasons (some operations related to `mount` and device nodes don't work correctly when the command is simply prefixed with `sudo`, see the warning in section 3.2). If you closed that session in the meantime, open a new one (`su -`) and re-set the `ROOTFS_BUILD_DIR` and `ROOTFS_ROOT_DIR` variables before continuing.
+> You stay in the same root session that you opened with `sudo -s` in section 3.2. Don't go back to your regular user. Mounting `/proc`, `/sys`, `/dev`, and `/dev/pts` (section 4.2) requires root privileges. If you closed that session in the meantime, open a new one in the project's root directory (`sudo -s`) and run `source ./env.sh` before continuing.
 
 ---
 
@@ -39,7 +39,7 @@ mount -t devpts devpts "$ROOTFS_ROOT_DIR/dev/pts"
 > for d in dev proc sys dev/pts; do findmnt "$ROOTFS_ROOT_DIR/$d"; done
 > ```
 >
-> If `dev`, `proc`, and `sys` each show up exactly once, and `dev/pts` shows up exactly **twice** (this is the correct state - `--rbind /dev` automatically pulls in the host's real `/dev/pts` too, alongside our own fresh `mount -t devpts` - see the note about `--rbind` below), just skip the `mount` command from this section - perform sections 4.3 (copying `resolv.conf`), 4.4 (copying the project packages), and 4.5 (verifying ARM64 binaries) normally, before moving on to `chroot "$ROOTFS_ROOT_DIR" /bin/bash` in section 4.6. Running the same `mount` commands again **won't return an error** - `mount` lets you stack another layer onto the same spot without a warning - it will just silently stack a duplicate mount, which complicates safely unmounting later in chapter 9. Only once the `findmnt` above returns nothing (e.g. after rebooting the machine), run the `mount` below again from scratch.
+> If `dev`, `proc`, and `sys` each show up exactly once, and `dev/pts` shows up exactly **twice** (this is the correct state - `--rbind /dev` automatically pulls in the host's real `/dev/pts` too, alongside the fresh `mount -t devpts` - see the note about `--rbind` below), just skip the `mount` command from this section - perform sections 4.3 (copying `resolv.conf`), 4.4 (copying the project packages), and 4.5 (verifying ARM64 binaries) normally, before moving on to `chroot "$ROOTFS_ROOT_DIR" /bin/bash` in section 4.6. Running the same `mount` commands again **won't return an error** - `mount` lets you stack another layer onto the same spot without a warning - it will just silently stack a duplicate mount, which complicates safely unmounting later in chapter 9. Only once the `findmnt` above returns nothing (e.g. after rebooting the machine), run the `mount` below again from scratch.
 
 > 💡 **Important! Why `--rbind` for `/sys` and `/dev`, and not plain `--bind`?**
 >
@@ -87,10 +87,10 @@ chroot "$ROOTFS_ROOT_DIR" /usr/bin/uname -m
 Example, correct output of the above command:
 
 ```
-[root@builder galaxy-a6-linux]# chroot "$ROOTFS_ROOT_DIR" /usr/bin/uname -m
+root@builder:/home/galaxy-a6-linux/galaxy-a6-linux# chroot "$ROOTFS_ROOT_DIR" /usr/bin/uname -m
 aarch64
 
-[root@builder galaxy-a6-linux]#
+root@builder:/home/galaxy-a6-linux/galaxy-a6-linux#
 ```
 
 > ⚠️ **WARNING!** If you get an error like `exec format error` or `No such file or directory` (even though the `/usr/bin/uname` file physically exists inside `$ROOTFS_ROOT_DIR`), `binfmt_misc` isn't registered correctly - go back to section 2.4 of chapter [2. ARM64 Emulation on the Build Host](../01-build-environment-setup/02-arm64-emulation-on-build-host.md) and check the output of `cat /proc/sys/fs/binfmt_misc/qemu-aarch64` again.
@@ -115,13 +115,13 @@ chroot "$ROOTFS_ROOT_DIR" /bin/bash
 From this point, you're inside a fresh Arch Linux ARM system - we perform all the following chapters of this part, up to and including chapter [9. Leaving and Safely Unmounting the chroot](09-leaving-and-safely-unmounting-chroot.md), in exactly this session:
 
 ```
-[root@builder galaxy-a6-linux]# chroot "$ROOTFS_ROOT_DIR" /bin/bash
+root@builder:/home/galaxy-a6-linux/galaxy-a6-linux# chroot "$ROOTFS_ROOT_DIR" /bin/bash
 [root@builder /]#
 ```
 
 > ⚠️ **WARNING! Your prompt will barely change - that doesn't mean `chroot` failed!**
 >
-> Unlike, say, an SSH login to another device, after entering the chroot the prompt looks **almost identical** to before - only the path changes (now `/`, the chroot's root, instead of the project directory), and the hostname in the prompt (`[root@<here>`) stays your build machine's hostname, not "Arch Linux ARM" or the target device's name. This is fully expected - `chroot` only changes the process's view of the filesystem root, not the UTS namespace (the kernel's hostname), which we don't explicitly isolate (`unshare -u` or similar). The only reliable confirmation that you're actually in the chroot, and not on the host, is the content of `/etc/os-release`:
+> Unlike, say, an SSH login to another device, after entering the chroot the prompt **barely tells you** that anything changed - the path is now `/` (the chroot's root) instead of the project directory, the format may differ slightly from your host's prompt (as in the example above), and the hostname in the prompt (`[root@<here>`) stays your build machine's hostname, not "Arch Linux ARM" or the target device's name. This is fully expected - `chroot` only changes the process's view of the filesystem root, not the UTS namespace (the kernel's hostname), which we don't explicitly isolate (`unshare -u` or similar). The only reliable confirmation that you're actually in the chroot, and not on the host, is the content of `/etc/os-release`:
 >
 > ```bash
 > cat /etc/os-release

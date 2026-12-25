@@ -4,7 +4,7 @@
 
 > ⚠️ **WARNING!** We perform this entire chapter **inside the chroot** - you're in the same session you opened in section 4.6 of the previous chapter (`chroot "$ROOTFS_ROOT_DIR" /bin/bash`). If you closed it, go back to chapter [4. Preparing the chroot](04-preparing-chroot.md) and repeat mounting the pseudo-filesystems and entering the chroot before continuing.
 
-The ALARM base image already has `pacman` and a basic set of system packages installed, but **it does not yet have an initialized `pacman-key` keyring** - without this step, `pacman` will refuse to install any package, treating all signatures as untrusted. This chapter brings the chroot to a fully up-to-date state, ready for further configuration - initializing the keys, updating the whole system, removing the stock kernel, and then installing the project's packages (with our own kernel), where a single `pacman -U` command installs the entire system onto the target device.
+The ALARM base image already has `pacman` and a basic set of system packages installed, but **it does not yet have an initialized `pacman-key` keyring** - without this step, `pacman` will refuse to install any package, treating all signatures as untrusted. This chapter brings the chroot to a fully up-to-date state, ready for further configuration - initializing the keys, updating the whole system, removing the stock kernel, and then installing the project's packages (with the project's own kernel), where a single `pacman -U` command installs the entire system onto the target device.
 
 > 💡 **Important!**
 >
@@ -87,7 +87,7 @@ pacman -Syu
 > sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
 > ```
 >
-> ⚠️ **Remember that you added this line!** `DisableSandbox` has to be **removed** from `/etc/pacman.conf` before building the final `rootfs.img` image - this setting only exists to work around your build host's kernel limitation, not the target device's. Leaving it in the final image would permanently disable a real security feature of `pacman` on your phone, where Landlock works correctly. We remind you to remove this line in chapter [8. Removing Unneeded Packages and Files](08-removing-unneeded-packages-and-files.md).
+> ⚠️ **Remember that you added this line!** `DisableSandbox` has to be **removed** from `/etc/pacman.conf` before building the final `rootfs.img` image - this setting only exists to work around your build host's kernel limitation, not the target device's. Leaving it in the final image would permanently disable a real security feature of `pacman` on your phone, where Landlock works correctly. You remove it in chapter [8. Removing Unneeded Packages and Files](08-removing-unneeded-packages-and-files.md).
 >
 > If `pacman -Syu` worked right away, without a Landlock error, your host kernel supports it and you don't need to do anything from the above.
 
@@ -126,7 +126,7 @@ pacman -Syu
 >
 > - The `Skipped: Running in chroot.` lines (sysctl, reloading the system/device manager, queueing services, restarting `sshd`) - `systemd` detects on its own that it's running in a chroot and deliberately skips these steps, instead of (ineffectively) trying to affect a live system. They concern a running system, not the file contents on disk.
 > - `(14/15) Updating linux initcpios...` - this is an automatic `pacman` hook, run after installing/updating the stock `linux-aarch64` kernel (see the warning in section 5.3 above). It generates an initramfs for that kernel under `/boot/initramfs-linux.img` - a file we never use and remove anyway together with the whole stock `/boot` in chapter [8. Removing Unneeded Packages and Files](08-removing-unneeded-packages-and-files.md).
->   - Notice the `==> ERROR: failed to detect root filesystem` line from the `autodetect` hook in the same log - this is actual, direct confirmation of the problem we mentioned when discussing the design of the Stage 2 initramfs: `autodetect` profiles the build machine (the host under `qemu-aarch64-static`), not the target device, and fails in this environment. This is exactly why, in chapter [7. Rebuilding the Stage 2 initramfs](07-rebuilding-stage2-initramfs.md), we deliberately cut this hook from both presets (`primary` and `fallback`) for our own kernel.
+>   - Notice the `==> ERROR: failed to detect root filesystem` line from the `autodetect` hook in the same log - this is actual, direct confirmation of the problem we mentioned when discussing the design of the Stage 2 initramfs: `autodetect` profiles the build machine (the host under `qemu-aarch64-static`), not the target device, and fails in this environment. This is exactly why, in chapter [7. Rebuilding the Stage 2 initramfs](07-rebuilding-stage2-initramfs.md), this hook is deliberately cut from both presets (`primary` and `fallback`) for the project's kernel.
 
 Example, correct (shortened) output of the above command:
 
@@ -163,7 +163,7 @@ Net Upgrade Size:       120.48 MiB
 
 ## 5.4. Removing the Stock `linux-aarch64` Kernel
 
-The ALARM base image has the stock `linux-aarch64` kernel installed, which we'll never run: the phone boots exclusively from the boot image, which our updater assembles from **our own** kernel (the `galaxy-a6` package, chapter 2). We remove it **before** installing the project's packages, so that the `mkinitcpio` hooks during this installation build images only for our kernel, and so that `/boot` doesn't end up with files from two kernels:
+The ALARM base image has the stock `linux-aarch64` kernel installed, which we'll never run: the phone boots exclusively from the boot image, which the project's updater assembles from **its own** kernel (the `galaxy-a6` package, chapter 2). We remove it **before** installing the project's packages, so that the `mkinitcpio` hooks during this installation build images only for the project's kernel, and so that `/boot` doesn't end up with files from two kernels:
 
 ```bash
 pacman -R linux-aarch64
@@ -191,7 +191,7 @@ Total Removed Size:  388.49 MiB
 [root@builder /]#
 ```
 
-The `base optionally requires linux` line is just an informational note that the `base` package would recommend some kernel from the `linux` package. Our own kernel comes from a separate package, so there's nothing to do about this.
+The `base optionally requires linux` line is just an informational note that the `base` package would recommend some kernel from the `linux` package. The project's own kernel comes from a separate package, so there's nothing to do about this.
 
 > ⚠️ **WARNING!** Don't use `-Rns` here (as you would for ordinary removal of unused packages). `linux-aarch64` pulled in `mkinitcpio` and `mkinitcpio-busybox` as dependencies, so `pacman` would consider them "orphaned" and remove them together with the kernel, but they're needed to build the Stage 2 initramfs (chapter 7 of this part). Plain `-R` only removes the specified package.
 
@@ -300,7 +300,7 @@ The project packages' version numbers in the first lines (e.g. `galaxy-a6-7.2.15
 What's happening here, step by step:
 
 - **`Created symlink '/etc/systemd/system/multi-user.target.wants/...'`** is the `.install` script of the `galaxy-a6-system` package, enabling the `patch-wifi-mac`, `set-bt-address`, and `stage1-cleanup` services. The `Created symlink '/etc/systemd/user/...'` lines for `pipewire`, `wireplumber`, and `pipewire-pulse` enable (globally, for users) sound sockets and services that start on demand.
-- **`(9/13) Building the boot image of the Galaxy A6...`** is our hook from chapter 9. In the chroot, it assembles `/boot/galaxy-a6-boot.img` from the installed packages (kernel, Stage 1, tools). The message **`this is not a Galaxy A6, the BOOT partition is left untouched`** is **expected** here: the script recognizes that it's not running on the phone, so it doesn't write the `BOOT` partition, and the image file itself stays in the rootfs. You'll extract it from the finished `rootfs.img` in chapter 11 and flash it onto the phone in the part about flashing images.
+- **`(9/13) Building the boot image of the Galaxy A6...`** is the project's hook from chapter 9. In the chroot, it assembles `/boot/galaxy-a6-boot.img` from the installed packages (kernel, Stage 1, tools). The message **`this is not a Galaxy A6, the BOOT partition is left untouched`** is **expected** here: the script recognizes that it's not running on the phone, so it doesn't write the `BOOT` partition, and the image file itself stays in the rootfs. You'll extract it from the finished `rootfs.img` in chapter 11 and flash it onto the phone in the part about flashing images.
 - **`(10/13) Updating linux initcpios...`** is the system's `mkinitcpio` hook. It builds the Stage 2 initramfs (`/boot/initramfs-galaxy-a6.img` and `-fallback.img`) according to the preset from the `galaxy-a6-system` package. Notice that the boot image hook (9) runs **before** `mkinitcpio` (10), because `pacman` sorts hooks alphabetically. This doesn't matter, because the boot image only contains Stage 1.
 - **`WARNING: sd-vconsole: "/etc/vconsole.conf" not found`**: also expected. We only create the console configuration (`vconsole.conf`) in chapter 6 of this part, so this Stage 2 image is built without it. **We'll rebuild it in chapter 7 of this part**, once the file already exists.
 - **`WARNING: No module containing the symbol 'drm_privacy_screen_register'`** (the `kms` hook): this hook searches the modules for display-related symbols. The Galaxy A6 has no hardware "privacy screen", so no module provides it, and nothing is missing here.
@@ -385,10 +385,10 @@ By default, after this whole process, the phone only has a console (locally and 
 
 > 💡 **Important!** This phone has **only partial hardware graphics acceleration** (see [Status](../../../status.md)). The kernel has `CONFIG_DRM_SIMPLEDRM` enabled, which exposes the bootloader's framebuffer as an ordinary DRM/KMS device (`/dev/dri/card0`), and the GPU is driven by the mainline Panfrost driver (`/dev/dri/renderD128`). Thanks to this, Xorg handles the display right away, with its built-in `modesetting` driver, without installing any additional graphics driver, and OpenGL ES 3.1 / OpenGL 3.1 rendering can use the GPU. However, there is no dedicated display driver yet, so every frame is still copied by the CPU, there is no vsync, and parts of the screen may stay stale until a full refresh is forced. For this reason, the recommendation below deliberately skips heavier environments (GNOME, KDE Plasma) and relies on 2D composition without any compositor.
 
-The recommended, lightweight set - just **XFCE** (desktop, panel, the `xfce4-terminal` graphical terminal, and the `Thunar` file manager, without extra "goodies") as the environment, **SDDM** as the login manager, because it officially supports an on-screen keyboard right on the login screen (`qt6-virtualkeyboard`), and **onboard** as the on-screen keyboard inside the XFCE session itself - all of this matters because the phone has no physical keyboard, and you'll need to type the password for the user created in section 6.7, among other things. Everything below comes from the official Arch Linux ARM repositories (`core`/`extra`), no AUR:
+The recommended, lightweight set - just **XFCE** (desktop, panel, the `xfce4-terminal` graphical terminal, and the `Thunar` file manager, without extra "goodies") as the environment, **SDDM** as the login manager, because it officially supports an on-screen keyboard right on the login screen (`qt6-virtualkeyboard`), and **onboard** as the on-screen keyboard inside the XFCE session itself - all of this matters because the phone has no physical keyboard, and you'll need to type the password for the user created in section 6.7, among other things. Two tray applets complete the set, **network-manager-applet** (`nm-applet`) for Wi-Fi and **Blueman** for Bluetooth. Without a physical keyboard or any other graphical way to manage connections, you'd otherwise have to pair devices and join networks from the console. Everything below comes from the official Arch Linux ARM repositories (`core`/`extra`), no AUR:
 
 ```bash
-pacman -S --needed xorg-server xfce4 sddm qt6-virtualkeyboard onboard
+pacman -S --needed xorg-server xfce4 sddm qt6-virtualkeyboard onboard network-manager-applet blueman
 ```
 
 > ⚠️ **Warning!** With the Panfrost GPU driver active, the xfwm4 compositor crashes shortly after the session starts (`abort()` in libepoxy, `glXBindTexImageEXT`), leaving windows without frames. Disable compositing system-wide right now, before any user ever logs in, by dropping a default into `/etc/xdg` - `xfconf` picks up settings from there for every user who hasn't overridden them, so this works even though the user account itself isn't created until section 6.7:
