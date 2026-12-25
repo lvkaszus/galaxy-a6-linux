@@ -17,8 +17,8 @@ cd ../..
 The build takes a fraction of a second. Example, correct output:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ cd packages/galaxy-a6-stage1
-[galaxy-a6-linux@builder galaxy-a6-stage1]$ makepkg -f -d
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ cd packages/galaxy-a6-stage1
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-stage1$ makepkg -f -d
 ==> Making package: galaxy-a6-stage1 1.0.0-1 (Sun Dec  6 21:47:10 2026)
 ==> WARNING: Skipping dependency checks.
 ==> Retrieving sources...
@@ -41,9 +41,9 @@ The build takes a fraction of a second. Example, correct output:
 ==> Leaving fakeroot environment.
 ==> Finished making: galaxy-a6-stage1 1.0.0-1 (Sun Dec  6 21:47:11 2026)
 
-[galaxy-a6-linux@builder galaxy-a6-stage1]$ cd ../..
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-stage1$ cd ../..
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 > 💡 **Important!** The `-d` option skips dependency checking (`galaxy-a6-busybox`, `galaxy-a6-e2fsprogs`) on the build computer, so you don't need to install them here, hence the `Skipping dependency checks` warning. The lines about `libtool`, `man` and symbols are `makepkg`'s standard cleanup, which has nothing to do for a package consisting of scripts.
@@ -53,14 +53,14 @@ The build takes a fraction of a second. Example, correct output:
 ## 5.3. Verifying the Package Contents
 
 ```bash
-bsdtar -tvf out/pacman/galaxy-a6-stage1-1.0.0-1-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
-pacman -Qip out/pacman/galaxy-a6-stage1-1.0.0-1-any.pkg.tar.zst
+bsdtar -tvf out/pacman/galaxy-a6-stage1-*-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+pacman -Qip out/pacman/galaxy-a6-stage1-*-any.pkg.tar.zst
 ```
 
 Example, correct output (the most important fields from `pacman -Qip` are shown):
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ bsdtar -tvf out/pacman/galaxy-a6-stage1-1.0.0-1-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ bsdtar -tvf out/pacman/galaxy-a6-stage1-*-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
 drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/
 drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/
 drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/
@@ -81,7 +81,7 @@ drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/sy
 drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/sysroot/
 drwxrwxrwt  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/tmp/
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ pacman -Qip out/pacman/galaxy-a6-stage1-1.0.0-1-any.pkg.tar.zst
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ pacman -Qip out/pacman/galaxy-a6-stage1-*-any.pkg.tar.zst
 Name            : galaxy-a6-stage1
 Version         : 1.0.0-1
 Description     : Stage 1 initramfs scripts and directory skeleton for the Samsung Galaxy A6 2018
@@ -90,7 +90,7 @@ Licenses        : MIT
 Depends On      : galaxy-a6-busybox  galaxy-a6-e2fsprogs
 [...]
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 Check three things in particular: `init` has `-rwxr-xr-x` (executable), `init_functions` and `stage1_config` have `-rw-r--r--`, and `tmp` has `drwxrwxrwt` (the sticky bit at the end).
@@ -112,7 +112,7 @@ tree -p --noreport build/stage1-check/usr/lib/galaxy-a6/stage1/root
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ tree -p --noreport build/stage1-check/usr/lib/galaxy-a6/stage1/root
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ tree -p --noreport build/stage1-check/usr/lib/galaxy-a6/stage1/root
 build/stage1-check/usr/lib/galaxy-a6/stage1/root
 |-- [drwxr-xr-x]  bin
 |   `-- [-rwxr-xr-x]  busybox
@@ -135,7 +135,7 @@ build/stage1-check/usr/lib/galaxy-a6/stage1/root
 |-- [drwxr-xr-x]  sysroot
 `-- [drwxrwxrwt]  tmp
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 This is exactly the layout the kernel will see after unpacking the initramfs: BusyBox in `/bin`, the five e2fsprogs tools in `/sbin`, the scripts at the root, and empty mount points.
