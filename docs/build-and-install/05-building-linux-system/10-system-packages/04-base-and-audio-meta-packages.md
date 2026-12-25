@@ -99,8 +99,8 @@ cd ../..
 Example, correct output for `galaxy-a6-base` (the same for `galaxy-a6-audio`, with a different name and version):
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ cd packages/galaxy-a6-base
-[galaxy-a6-linux@builder galaxy-a6-base]$ makepkg -f -d
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ cd packages/galaxy-a6-base
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-base$ makepkg -f -d
 ==> Making package: galaxy-a6-base 1.0.0-1 (Sun Dec  6 21:46:34 2026)
 ==> WARNING: Skipping dependency checks.
 ==> Retrieving sources...
@@ -123,13 +123,13 @@ Example, correct output for `galaxy-a6-base` (the same for `galaxy-a6-audio`, wi
 ==> Leaving fakeroot environment.
 ==> Finished making: galaxy-a6-base 1.0.0-1 (Sun Dec  6 21:46:34 2026)
 
-[galaxy-a6-linux@builder galaxy-a6-base]$ cd ../galaxy-a6-audio
-[galaxy-a6-linux@builder galaxy-a6-audio]$ makepkg -f -d
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-base$ cd ../galaxy-a6-audio
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-audio$ makepkg -f -d
 [...]
 
-[galaxy-a6-linux@builder galaxy-a6-audio]$ cd ../..
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-audio$ cd ../..
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 ---
@@ -139,17 +139,17 @@ Example, correct output for `galaxy-a6-base` (the same for `galaxy-a6-audio`, wi
 A meta-package has no files, so a listing of its contents (excluding metadata) is **empty**. So instead, we check its dependencies:
 
 ```bash
-bsdtar -tvf out/pacman/galaxy-a6-base-1.0.0-1-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
-pacman -Qip out/pacman/galaxy-a6-base-1.0.0-1-any.pkg.tar.zst
-pacman -Qip out/pacman/galaxy-a6-audio-1.0.0-1-any.pkg.tar.zst
+bsdtar -tvf out/pacman/galaxy-a6-base-*-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+pacman -Qip out/pacman/galaxy-a6-base-*-any.pkg.tar.zst
+pacman -Qip out/pacman/galaxy-a6-audio-*-any.pkg.tar.zst
 ```
 
 Example, correct output (with `pacman -Qip` showing the dependency fields):
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ bsdtar -tvf out/pacman/galaxy-a6-base-1.0.0-1-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ bsdtar -tvf out/pacman/galaxy-a6-base-*-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ pacman -Qip out/pacman/galaxy-a6-base-1.0.0-1-any.pkg.tar.zst
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ pacman -Qip out/pacman/galaxy-a6-base-*-any.pkg.tar.zst
 Name            : galaxy-a6-base
 Version         : 1.0.0-1
 [...]
@@ -160,7 +160,7 @@ Optional Deps   : galaxy-a6-audio: sound through USB sound cards and Bluetooth s
 Conflicts With  : None
 [...]
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ pacman -Qip out/pacman/galaxy-a6-audio-1.0.0-1-any.pkg.tar.zst
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ pacman -Qip out/pacman/galaxy-a6-audio-*-any.pkg.tar.zst
 Name            : galaxy-a6-audio
 Version         : 1.0.0-1
 [...]
@@ -168,14 +168,14 @@ Depends On      : alsa-utils  pipewire  pipewire-alsa  pipewire-audio  pipewire-
 Optional Deps   : None
 [...]
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 ---
 
 ## 4.5. How pacman Behaves When Removing Packages
 
-A meta-package is an ordinary package, so `pacman` enforces its dependencies. This has three consequences, which we checked on a dummy setup: two empty packages, `zz-meta` (depending on `zz-dep`), installed in an isolated directory. The behavior is the same for `galaxy-a6-base` and its dependencies, since it's about `pacman`'s dependency mechanism, not about specific packages.
+A meta-package is an ordinary package, so `pacman` enforces its dependencies. This has three consequences, which were checked on a dummy setup: two empty packages, `zz-meta` (depending on `zz-dep`), installed in an isolated directory. The behavior is the same for `galaxy-a6-base` and its dependencies, since it's about `pacman`'s dependency mechanism, not about specific packages.
 
 **1. Removing one of the meta-package's dependencies is refused.** `pacman` won't remove a package that an installed package depends on, and **doesn't remove the meta-package or anything else** in the process:
 

@@ -84,8 +84,8 @@ cd ../..
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ cd packages/galaxy-a6-firmware
-[galaxy-a6-linux@builder galaxy-a6-firmware]$ makepkg -f -d
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ cd packages/galaxy-a6-firmware
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-firmware$ makepkg -f -d
 ==> Making package: galaxy-a6-firmware 1.0.0-1 (Sun Dec  6 21:46:31 2026)
 ==> WARNING: Skipping dependency checks.
 ==> Retrieving sources...
@@ -109,9 +109,9 @@ Example, correct output:
 ==> Leaving fakeroot environment.
 ==> Finished making: galaxy-a6-firmware 1.0.0-1 (Sun Dec  6 21:46:32 2026)
 
-[galaxy-a6-linux@builder galaxy-a6-firmware]$ cd ../..
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-firmware$ cd ../..
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 > 💡 **Important!** The `Skipping dependency checks` warning is a result of the `-d` option and is expected here. The lines about `libtool`, static libraries, and `man` are `makepkg`'s standard housekeeping, which has nothing to do for a package containing nothing but firmware files.
@@ -130,13 +130,13 @@ If one of the four files is missing from `out/proprietary-blobs/`, `makepkg` fai
 ## 2.4. Verifying the Package Contents
 
 ```bash
-bsdtar -tvf out/pacman/galaxy-a6-firmware-1.0.0-1-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+bsdtar -tvf out/pacman/galaxy-a6-firmware-*-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
 ```
 
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ bsdtar -tvf out/pacman/galaxy-a6-firmware-1.0.0-1-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ bsdtar -tvf out/pacman/galaxy-a6-firmware-*-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
 drwxr-xr-x  0 root   root        0 Dec  6 21:46 usr/
 drwxr-xr-x  0 root   root        0 Dec  6 21:46 usr/lib/
 drwxr-xr-x  0 root   root        0 Dec  6 21:46 usr/lib/firmware/
@@ -146,7 +146,7 @@ drwxr-xr-x  0 root   root        0 Dec  6 21:46 usr/lib/firmware/brcm/
 -rw-r--r--  0 root   root     6508 Dec  6 21:46 usr/lib/firmware/brcm/brcmfmac43456-sdio.clm_blob
 -rw-r--r--  0 root   root     2578 Dec  6 21:46 usr/lib/firmware/brcm/brcmfmac43456-sdio.txt
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 Four files in `usr/lib/firmware/brcm/`, all `root root` and `-rw-r--r--`. The sizes must match those you have in `out/proprietary-blobs/` (yours may be slightly different if your firmware is a different version).

@@ -65,7 +65,7 @@ package() {
 What matters here:
 
 - `package()` simply copies the `src/rootfs/usr` and `src/rootfs/etc` trees into the package, so what lives in the repository is exactly what ends up on the device.
-- `depends` lists the packages the scripts and services need: `bluez-utils` provides `btmgmt` (used by `set-bt-address`), `util-linux` provides `mount` and `umount`, `procps-ng` provides `pkill` (used in `stage1-cleanup.service`), `zram-generator` reads our configuration file, `mkinitcpio` builds the Stage 2 initramfs according to our preset, and the rest are standard shell tools. `pacman` installs them automatically along with the package.
+- `depends` lists the packages the scripts and services need: `bluez-utils` provides `btmgmt` (used by `set-bt-address`), `util-linux` provides `mount` and `umount`, `procps-ng` provides `pkill` (used in `stage1-cleanup.service`), `zram-generator` reads the project's configuration file, `mkinitcpio` builds the Stage 2 initramfs according to the project's preset, and the rest are standard shell tools. `pacman` installs them automatically along with the package.
 - `backup=()` marks both files in `/etc` as configuration: if you change them, `pacman` **won't overwrite** your changes when the package is updated, but will save the new version alongside it as a `.pacnew` file.
 - `install=` points to the file with scripts run during package installation and removal.
 
@@ -126,8 +126,8 @@ cd ../..
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ cd packages/galaxy-a6-system
-[galaxy-a6-linux@builder galaxy-a6-system]$ makepkg -f -d
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ cd packages/galaxy-a6-system
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-system$ makepkg -f -d
 ==> Making package: galaxy-a6-system 1.0.0-1 (Sun Dec  6 21:46:32 2026)
 ==> WARNING: Skipping dependency checks.
 ==> Retrieving sources...
@@ -151,9 +151,9 @@ Example, correct output:
 ==> Leaving fakeroot environment.
 ==> Finished making: galaxy-a6-system 1.0.0-1 (Sun Dec  6 21:46:33 2026)
 
-[galaxy-a6-linux@builder galaxy-a6-system]$ cd ../..
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-system$ cd ../..
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 The `Adding install file...` line confirms that the `.install` script made it into the package.
@@ -163,13 +163,13 @@ The `Adding install file...` line confirms that the `.install` script made it in
 ## 3.5. Verifying the Package Contents
 
 ```bash
-bsdtar -tvf out/pacman/galaxy-a6-system-1.0.0-1-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+bsdtar -tvf out/pacman/galaxy-a6-system-*-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
 ```
 
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ bsdtar -tvf out/pacman/galaxy-a6-system-1.0.0-1-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ bsdtar -tvf out/pacman/galaxy-a6-system-*-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
 -rw-r--r--  0 root   root      212 Dec  6 21:46 .INSTALL
 drwxr-xr-x  0 root   root        0 Dec  6 21:46 etc/
 drwxr-xr-x  0 root   root        0 Dec  6 21:46 etc/mkinitcpio.conf.d/
@@ -188,7 +188,7 @@ drwxr-xr-x  0 root   root        0 Dec  6 21:46 usr/lib/systemd/system/
 -rw-r--r--  0 root   root      245 Dec  6 21:46 usr/lib/systemd/system/stage1-cleanup.service
 -rw-r--r--  0 root   root       28 Dec  6 21:46 usr/lib/systemd/zram-generator.conf
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 The scripts have `-rwxr-xr-x` permissions (executable), the units and configuration have `-rw-r--r--`, and everything belongs to `root root`. The scripts' sizes may differ slightly if their comments changed in the repository.
