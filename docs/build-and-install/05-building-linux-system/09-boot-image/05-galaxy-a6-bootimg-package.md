@@ -60,8 +60,8 @@ cd ../..
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ cd packages/galaxy-a6-bootimg
-[galaxy-a6-linux@builder galaxy-a6-bootimg]$ makepkg -f -d
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ cd packages/galaxy-a6-bootimg
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-bootimg$ makepkg -f -d
 ==> Making package: galaxy-a6-bootimg 1.0.0-1 (Sun Dec  6 21:47:12 2026)
 ==> WARNING: Skipping dependency checks.
 ==> Retrieving sources...
@@ -84,9 +84,9 @@ Example, correct output:
 ==> Leaving fakeroot environment.
 ==> Finished making: galaxy-a6-bootimg 1.0.0-1 (Sun Dec  6 21:47:13 2026)
 
-[galaxy-a6-linux@builder galaxy-a6-bootimg]$ cd ../..
+galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-bootimg$ cd ../..
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 ---
@@ -94,14 +94,14 @@ Example, correct output:
 ## 5.3. Verifying the Package Contents
 
 ```bash
-bsdtar -tvf out/pacman/galaxy-a6-bootimg-1.0.0-1-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
-pacman -Qip out/pacman/galaxy-a6-bootimg-1.0.0-1-any.pkg.tar.zst
+bsdtar -tvf out/pacman/galaxy-a6-bootimg-*-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+pacman -Qip out/pacman/galaxy-a6-bootimg-*-any.pkg.tar.zst
 ```
 
 Example, correct output (with `pacman -Qip` showing only the most important fields):
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ bsdtar -tvf out/pacman/galaxy-a6-bootimg-1.0.0-1-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ bsdtar -tvf out/pacman/galaxy-a6-bootimg-*-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
 drwxr-xr-x  0 root   root        0 Dec  6 21:47 etc/
 drwxr-xr-x  0 root   root        0 Dec  6 21:47 etc/galaxy-a6/
 -rw-r--r--  0 root   root      539 Dec  6 21:47 etc/galaxy-a6/bootimg.conf
@@ -113,7 +113,7 @@ drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/share/libalpm/
 drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/share/libalpm/hooks/
 -rw-r--r--  0 root   root      393 Dec  6 21:47 usr/share/libalpm/hooks/90-galaxy-a6-bootimg.hook
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ pacman -Qip out/pacman/galaxy-a6-bootimg-1.0.0-1-any.pkg.tar.zst
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ pacman -Qip out/pacman/galaxy-a6-bootimg-*-any.pkg.tar.zst
 Name            : galaxy-a6-bootimg
 Version         : 1.0.0-1
 Description     : Builds the boot image of the Samsung Galaxy A6 2018 from the installed packages and writes it to the BOOT partition
@@ -122,7 +122,7 @@ Licenses        : MIT
 Depends On      : coreutils  cpio  galaxy-a6  galaxy-a6-dtbtool-exynos  galaxy-a6-mkbootimg  galaxy-a6-stage1  grep  gzip  util-linux
 [...]
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 In particular, check that `galaxy-a6-update-bootimg` has `-rwxr-xr-x` (executable), and that the hook and the configuration have `-rw-r--r--`.

@@ -26,10 +26,10 @@ The first pattern (`galaxy-a6-[0-9]*`) selects the kernel package, whose name af
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ ls "$BOOTIMG_TEST_ROOT"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ ls "$BOOTIMG_TEST_ROOT"
 etc  usr
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 ---
@@ -46,16 +46,16 @@ ls -l "$BOOTIMG_TEST_ROOT/boot"
 Example, correct output (takes about a second; the path depends on where your project is located):
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ GALAXY_A6_ROOT="$BOOTIMG_TEST_ROOT" "$BOOTIMG_TEST_ROOT/usr/bin/galaxy-a6-update-bootimg"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ GALAXY_A6_ROOT="$BOOTIMG_TEST_ROOT" "$BOOTIMG_TEST_ROOT/usr/bin/galaxy-a6-update-bootimg"
 galaxy-a6-bootimg: building the boot image for kernel 7.2.15-exynos7870 ...
 galaxy-a6-bootimg: wrote /home/galaxy-a6-linux/galaxy-a6-linux/build/bootimg-test/boot/galaxy-a6-boot.img (25065472 bytes)
 galaxy-a6-bootimg: GALAXY_A6_ROOT is set, not writing to the BOOT partition
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ ls -l "$BOOTIMG_TEST_ROOT/boot"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ ls -l "$BOOTIMG_TEST_ROOT/boot"
 total 24480
 -rw-r--r-- 1 galaxy-a6-linux galaxy-a6-linux 25065472 Dec  6 21:47 galaxy-a6-boot.img
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 Your kernel version number and image size may differ. Check that the size is smaller than **33554432 bytes** (32 MiB, the size of the `BOOT` partition).
@@ -75,16 +75,16 @@ sha256sum "$BOOTIMG_TEST_ROOT"/boot/galaxy-a6-boot.img*
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ ls -l "$BOOTIMG_TEST_ROOT/boot"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ ls -l "$BOOTIMG_TEST_ROOT/boot"
 total 48960
 -rw-r--r-- 1 galaxy-a6-linux galaxy-a6-linux 25065472 Dec  6 21:47 galaxy-a6-boot.img
 -rw-r--r-- 1 galaxy-a6-linux galaxy-a6-linux 25065472 Dec  6 21:47 galaxy-a6-boot.img.old
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ sha256sum "$BOOTIMG_TEST_ROOT"/boot/galaxy-a6-boot.img*
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ sha256sum "$BOOTIMG_TEST_ROOT"/boot/galaxy-a6-boot.img*
 602555e4e34d2b14165d21a283e4310cd57a6b5fc570af714a47b957fe0d24ee  /home/galaxy-a6-linux/galaxy-a6-linux/build/bootimg-test/boot/galaxy-a6-boot.img
 602555e4e34d2b14165d21a283e4310cd57a6b5fc570af714a47b957fe0d24ee  /home/galaxy-a6-linux/galaxy-a6-linux/build/bootimg-test/boot/galaxy-a6-boot.img.old
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 Both sums are the same. Your sum will be different, since it depends on the version and build dates of your packages, but **two runs on your machine must produce the same sum**.
@@ -100,10 +100,10 @@ file "$BOOTIMG_TEST_ROOT/boot/galaxy-a6-boot.img"
 ```
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ file "$BOOTIMG_TEST_ROOT/boot/galaxy-a6-boot.img"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ file "$BOOTIMG_TEST_ROOT/boot/galaxy-a6-boot.img"
 /home/galaxy-a6-linux/galaxy-a6-linux/build/bootimg-test/boot/galaxy-a6-boot.img: Android bootimg, kernel (0x10008000), ramdisk (0x11000000), page size: 2048, cmdline (androidboot.selinux=permissive)
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 The addresses `0x10008000` and `0x11000000` are `KERNEL_BASE + KERNEL_OFFSET` and `KERNEL_BASE + RAMDISK_OFFSET` from chapter 2 of this part. Now we break the image back down into its components with the `unpackbootimg` tool (chapter 8):
@@ -114,7 +114,7 @@ mkdir -p build/bootimg-unpacked
 ```
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ "$BOOTIMG_TEST_ROOT/usr/lib/galaxy-a6/bin/unpackbootimg" -i "$BOOTIMG_TEST_ROOT/boot/galaxy-a6-boot.img" -o build/bootimg-unpacked
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ "$BOOTIMG_TEST_ROOT/usr/lib/galaxy-a6/bin/unpackbootimg" -i "$BOOTIMG_TEST_ROOT/boot/galaxy-a6-boot.img" -o build/bootimg-unpacked
 ANDROID! magic found at: 0
 BOARD_KERNEL_CMDLINE androidboot.selinux=permissive
 BOARD_KERNEL_BASE 0x10000000
@@ -127,7 +127,7 @@ BOARD_SECOND_OFFSET 0x00f00000
 BOARD_TAGS_OFFSET 0x00000100
 BOARD_DT_SIZE 38912
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 The values must match `bootimg.conf` (chapter 2 of this part), and `BOARD_DT_SIZE` is the size of the `DTBH` image (the size for a single DTB file from dtbtool-exynos came out exactly the same in the test from chapter 7). The kernel in the image should be byte-for-byte identical to `vmlinuz` in the package, and the ramdisk should contain the full set of Stage 1 files:
@@ -138,10 +138,10 @@ zcat build/bootimg-unpacked/galaxy-a6-boot.img-ramdisk | cpio -t --quiet
 ```
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ cmp build/bootimg-unpacked/galaxy-a6-boot.img-kernel "$BOOTIMG_TEST_ROOT"/usr/lib/modules/*/vmlinuz && echo "kernel in the image is identical to vmlinuz"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ cmp build/bootimg-unpacked/galaxy-a6-boot.img-kernel "$BOOTIMG_TEST_ROOT"/usr/lib/modules/*/vmlinuz && echo "kernel in the image is identical to vmlinuz"
 kernel in the image is identical to vmlinuz
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$ zcat build/bootimg-unpacked/galaxy-a6-boot.img-ramdisk | cpio -t --quiet
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ zcat build/bootimg-unpacked/galaxy-a6-boot.img-ramdisk | cpio -t --quiet
 .
 bin
 bin/busybox
@@ -164,7 +164,7 @@ sys
 sysroot
 tmp
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 The ramdisk contains exactly what chapter 1 of the Stage 1 part described: `init`, `init_functions`, `stage1_config`, BusyBox in `bin/`, five e2fsprogs tools in `sbin/`, and empty mount points.
@@ -180,10 +180,10 @@ GALAXY_A6_ROOT=/nonexistent "$BOOTIMG_TEST_ROOT/usr/bin/galaxy-a6-update-bootimg
 ```
 
 ```
-[galaxy-a6-linux@builder galaxy-a6-linux]$ GALAXY_A6_ROOT=/nonexistent "$BOOTIMG_TEST_ROOT/usr/bin/galaxy-a6-update-bootimg"
+galaxy-a6-linux@builder:~/galaxy-a6-linux$ GALAXY_A6_ROOT=/nonexistent "$BOOTIMG_TEST_ROOT/usr/bin/galaxy-a6-update-bootimg"
 galaxy-a6-bootimg: ERROR: missing /nonexistent/etc/galaxy-a6/bootimg.conf
 
-[galaxy-a6-linux@builder galaxy-a6-linux]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
 A missing kernel in a directory that only has the configuration produces the message `ERROR: no kernel found in <directory>/usr/lib/modules`.
