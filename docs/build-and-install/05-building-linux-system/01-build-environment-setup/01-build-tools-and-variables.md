@@ -136,7 +136,7 @@ CARCH=aarch64 makepkg -f -d      # packages compiled for the phone (ARM64)
 >
 > You may also see `libfakeroot internal error: payload not recognized!`. If you do, check that the files in the package are owned by `root:root`.
 
-> 💡 **Important!** If you built any package before setting `PKGEXT`, delete the leftover `.tar.gz` files from `out/pacman/`. The `galaxy-a6-[0-9]*` pattern used in later chapters matches both extensions.
+> 💡 **Important!** If you built any package before setting `PKGEXT`, delete the leftover `.tar.gz` files from `out/pacman/`. The `galaxy-a6-[0-9]*` wildcard used in later chapters matches both extensions.
 
 ---
 

@@ -16,7 +16,7 @@ Method 2 (samfw.com) gives you a zip containing the same five `.tar.md5` archive
 ls
 ```
 
-> ⚠️ **WARNING!** If you see more than one `.zip` file (e.g. leftovers from an earlier, interrupted download attempt) - remove the unneeded ones before continuing. `unzip` doesn't merge multiple `*.zip` patterns into a list of archives - the second and every subsequent matched file would be interpreted as a filename filter **inside** the first archive, not as another archive to open.
+> ⚠️ **WARNING!** If you see more than one `.zip` file (e.g. leftovers from an earlier, interrupted download attempt) - remove the unneeded ones before continuing. `unzip` doesn't merge multiple `*.zip` wildcard matches into a list of archives - the second and every subsequent matched file would be interpreted as a filename filter **inside** the first archive, not as another archive to open.
 
 Example, correct output:
 

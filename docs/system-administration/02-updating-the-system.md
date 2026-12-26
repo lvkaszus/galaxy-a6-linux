@@ -80,7 +80,7 @@ The rest of the project's own packages (`galaxy-a6-busybox`, `galaxy-a6-e2fsprog
 
 > ⚠️ **WARNING!** This project doesn't install any automatic update mechanism (a timer, unattended-upgrades, or anything similar) - the whole process is fully manual, deliberately. Don't automate `pacman -Syu` or `pacman -U` for packages tied to the boot image yourself. Without someone watching the terminal at that moment, you have no way of noticing the `DO NOT reboot before this is fixed` message before the phone reboots on its own into a potentially non-working `boot.img`.
 
-### What to Do if the New boot.img Doesn't Work
+## 2.6. What to Do if the New boot.img Doesn't Work
 
 The hook writes the new `boot.img` to the `BOOT` partition with no automatic backup of the old one - if the phone stops booting after it's rebuilt, you no longer have a way to call `pacman` on it to fix things. What you can do depends on which stage something went wrong at.
 
@@ -101,7 +101,7 @@ and copy it to your computer (`scp`), before starting the update. If you don't h
 
 Packages unrelated to the boot image (`galaxy-a6-firmware`, `galaxy-a6-system`, `galaxy-a6-base`, `galaxy-a6-audio`) update with a regular `pacman -U`, with no extra step - they only go into the root filesystem on the `USERDATA` partition.
 
-## 2.6. Clearing the pacman Cache
+## 2.7. Clearing the pacman Cache
 
 Every update (both of standard packages and of the project's own packages) leaves the old version of the package in `/var/cache/pacman/pkg/` - that's exactly what makes the rollback described in section 2.5 possible. The phone has limited storage, though, and kernel or BusyBox packages can pile up there after a few updates.
 

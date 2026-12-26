@@ -121,7 +121,7 @@ galaxy-a6-linux@builder:~/galaxy-a6-linux/external/kernel$
 
 The finished package is in `out/pacman/` (the `PKGDEST` directory).
 
-> ⚠️ **WARNING! The release number increases with every build.** The number after the hyphen in the package version (`7.2.15_exynos7870-3`) is a build counter stored in the `build/kernel/.version` file. **Every** run of `make pacman-pkg` increments it by one and creates a **new file** (`...-3-...`, then `...-4-...` etc.), even if you changed nothing. This has an upside: `pacman -U` on the phone always sees a newer version and updates the package. It also has a downside: old kernel packages pile up in `out/pacman/`. When commands in later parts use the `galaxy-a6-[0-9]*` pattern, leave only the kernel package you want to install in that directory.
+> ⚠️ **WARNING! The release number increases with every build.** The number after the hyphen in the package version (`7.2.15_exynos7870-3`) is a build counter stored in the `build/kernel/.version` file. **Every** run of `make pacman-pkg` increments it by one and creates a **new file** (`...-3-...`, then `...-4-...` etc.), even if you changed nothing. This has an upside: `pacman -U` on the phone always sees a newer version and updates the package. It also has a downside: old kernel packages pile up in `out/pacman/`. When commands in later parts use the `galaxy-a6-[0-9]*` wildcard, leave only the kernel package you want to install in that directory.
 
 ---
 
@@ -162,7 +162,7 @@ galaxy-a6-linux@builder:~/galaxy-a6-linux$
 
 The `galaxy-a6-headers` package contains the files needed to build a module: the `Makefile`, scripts, headers and `Module.symvers` in `/usr/lib/modules/<version>/build`, as well as the kernel's `System.map` and `.config`, and a `/usr/src/galaxy-a6` symlink. It's about 13 MB (around 55 MB once installed).
 
-> ⚠️ **WARNING!** Install a **matching pair** of packages (kernel and headers) from the same build on the phone. A module built against the headers must match the running kernel (the same version and configuration, which is checked via the `vermagic` field), and every `make pacman-pkg` increments the release number (section 4.4) and rebuilds the kernel from scratch. The safest approach is therefore to keep headers from exactly the same build the installed kernel came from. This kernel's configuration doesn't have `CONFIG_MODVERSIONS` enabled, so the kernel doesn't compare symbol checksums, and the match is checked only via `vermagic`.
+> ⚠️ **WARNING!** Install a **matching pair** of packages (kernel and headers) from the same build on the phone. A module built against the headers must match the running kernel. The kernel checks this with the `vermagic` field, which holds the kernel version and a few build options (in the example below `SMP preempt mod_unload aarch64`). Every `make pacman-pkg` also increments the release number (section 4.4) and rebuilds the kernel from scratch. The safest approach is therefore to keep headers from exactly the same build the installed kernel came from. This kernel's configuration doesn't have `CONFIG_MODVERSIONS` enabled, so the kernel doesn't compare symbol checksums, and the match is checked only via `vermagic`.
 
 > 💡 **Important!** **Don't add** `api-headers` or `debug` to this variable unless you have a specific reason to. The `api-headers` package declares a conflict with the Arch Linux ARM system's `linux-api-headers` package and will make installation harder, while `debug` contains an unstripped `vmlinux` (dozens of megabytes), only needed for kernel debugging.
 
@@ -243,7 +243,7 @@ build/hello-module/hello.ko: ELF 64-bit LSB relocatable, ARM aarch64, version 1 
 galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
-This produces the `hello.ko` module for ARM64. Its `vermagic` field (`7.2.15-exynos7870 SMP preempt mod_unload aarch64`) matches the kernel version, so a kernel with the same version and configuration will accept such a module. The `modinfo -F vermagic build/hello-module/hello.ko` command reads it from the file.
+This produces the `hello.ko` module for ARM64. Its `vermagic` field (`7.2.15-exynos7870 SMP preempt mod_unload aarch64`) holds the kernel version and the build options listed in it, so a kernel with the same values will accept such a module. The `modinfo -F vermagic build/hello-module/hello.ko` command reads it from the file.
 
 ### 4.6.2. Loading the Module on the Phone
 

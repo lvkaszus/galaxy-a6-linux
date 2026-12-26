@@ -48,7 +48,7 @@ Before installing, remove any outdated files from `out/pacman/`. You'll see them
 
 Two variables in `PKGBUILD` set a package's version number: `pkgver` (the version, e.g. `1.0.0`) and `pkgrel` (the release number of that version, e.g. `1`). The full version is `pkgver-pkgrel`, e.g. `1.0.0-1`. When you change a package's contents, bump `pkgrel` so `pacman` updates the installed package (`pacman` only updates when the version is higher).
 
-The commands in this documentation use `*` in place of the version, e.g. `galaxy-a6-stage1-*-any.pkg.tar.zst`, so they keep working after a package gets a new version. Version numbers you see in example outputs are only illustrations, yours will differ.
+The commands in this documentation use `*` in place of the version, e.g. `galaxy-a6-stage1-*-any.pkg.tar.zst`, so they keep working after a package gets a new version. Version numbers you see in example outputs and in the quoted `PKGBUILD` excerpts are only illustrations, yours will differ.
 
 ---
 
