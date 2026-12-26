@@ -141,6 +141,6 @@ Copyright (C) 2002-2006 Judd Vinet <jvinet@zeroflux.org>.
 galaxy-a6-linux@builder:~/galaxy-a6-linux$
 ```
 
-The last command (`aarch64-linux-gnu-gcc --version`) is especially important. If it returns the currently installed version without errors, it means the cross-toolchain was installed correctly and can be used later in the build by setting the `CROSS_COMPILE=aarch64-linux-gnu-` variable during kernel configuration and compilation.
+The `aarch64-linux-gnu-gcc --version` command is especially important. If it returns the currently installed version without errors, it means the cross-toolchain was installed correctly and can be used later in the build by setting the `CROSS_COMPILE=aarch64-linux-gnu-` variable during kernel configuration and compilation.
 
 **If each of the commands above returns its version number without errors such as `command not found`, it means the environment is ready for the next step, which is choosing and fetching the Linux kernel sources.**
