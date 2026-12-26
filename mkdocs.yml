@@ -116,6 +116,7 @@ nav:
   - Troubleshooting:
       - "1. Working Around a KG State Lock When OEM Unlocking Is Unavailable": troubleshooting/01-kg-state-oem-unlock-bypass.md
       - "2. Returning to Stock Firmware": troubleshooting/02-returning-to-stock-firmware.md
+      - "3. adb sideload Fails Right Away on a Large Zip": troubleshooting/03-adb-sideload-fails-on-large-zip.md
   - Frequently Asked Questions (FAQ): faq.md
   - Roadmap: roadmap.md
   - Credits: credits.md
