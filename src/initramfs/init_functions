@@ -37,7 +37,7 @@
 # Created:       December 12, 2025
 # Author:        @lvkaszus
 #
-# Version:       1.0.0
+# Version:       1.0.1
 #
 # =============================================================================
 
@@ -315,7 +315,7 @@ setup_usb_gadget_configfs() {
 # =============================================
 
 initialize_usb_network() {
-	# Protect against double‑initialization if init is re‑entered
+	# Protect against double-initialization if init is re-entered
 	local marker="/tmp/.usb_network_initialized"
 	
 	if [ "$INITRAMFS_USB_NETWORKING" -ne 1 ]; then
@@ -478,7 +478,8 @@ start_telnetd() {
 
 	log "INFO" "starting telnetd on 0.0.0.0:23 ..."
 	
-	telnetd -l /bin/sh -F -p 23 &
+	# Reset inherited ignored signals so the telnet shell handles Ctrl+C
+	( trap - HUP INT QUIT TERM PIPE; exec telnetd -l /bin/sh -F -p 23 ) &
 	TELNETD_PID=$!
 
 	timeout=10
@@ -510,22 +511,34 @@ cleanup_stage2_target() {
 	rm -rf "$target"
 }
 
-# Finds the byte offset where the real compressed cpio starts in a Stage 2
-# initramfs image, skipping any leading "early cpio" archive mkinitcpio may
-# prepend (e.g. for keyboard/consolefont hooks) by walking its newc headers
-# entry by entry - a plain gzip magic scan would wrongly match a compressed
-# file stored inside that early cpio itself (e.g. a console keymap).
+# Finds the byte offset where the real compressed (gzip) cpio starts in a
+# Stage 2 initramfs image, skipping any leading "early cpio" archive that
+# mkinitcpio may prepend (e.g. for keyboard/consolefont hooks). The early
+# cpio is walked entry by entry through its newc headers, because a plain
+# gzip magic scan would wrongly match a compressed file stored inside it
+# (e.g. a console keymap). Zero padding is skipped in 512 byte chunks
+# instead of byte by byte, which keeps the number of spawned processes
+# low (a few hundred instead of tens of thousands) and the scan fast.
 find_compressed_cpio_offset() {
 	local image_path="$1"
 	local offset=0
-	local byte magic namesize filesize header_len
+	local chunk zeros magic namesize filesize header_len
+
+	# Bail out early on an unreadable image: dd errors are silenced below,
+	# so it would otherwise look like a valid image with offset 0
+	if [ ! -r "$image_path" ]; then
+		echo 0
+		return 1
+	fi
 
 	while :; do
-		# Skip zero padding mkinitcpio may insert after the early cpio trailer
-		byte=$(dd if="$image_path" bs=1 skip="$offset" count=1 2>/dev/null | hexdump -v -e '1/1 "%02x"')
+		# Skip zero padding in 512-byte chunks
+		chunk=$(dd if="$image_path" bs=1 skip="$offset" count=512 2>/dev/null |
+			hexdump -v -e '1/1 "%02x"')
+		zeros=${chunk%%[!0]*}
 
-		if [ "$byte" = "00" ]; then
-			offset=$((offset + 1))
+		if [ "${#zeros}" -ge 2 ]; then
+			offset=$((offset + ${#zeros} / 2))
 			continue
 		fi
 
@@ -533,9 +546,9 @@ find_compressed_cpio_offset() {
 		[ "$magic" != "070701" ] && break
 
 		# shellcheck disable=SC3052
-		namesize=$((16#$(dd if="$image_path" bs=1 skip=$((offset + 94)) count=8 2>/dev/null)))
-		# shellcheck disable=SC3052
 		filesize=$((16#$(dd if="$image_path" bs=1 skip=$((offset + 54)) count=8 2>/dev/null)))
+		# shellcheck disable=SC3052
+		namesize=$((16#$(dd if="$image_path" bs=1 skip=$((offset + 94)) count=8 2>/dev/null)))
 
 		header_len=$(( ((110 + namesize + 3) / 4) * 4 ))
 		offset=$(( offset + header_len + ((filesize + 3) / 4) * 4 ))
@@ -569,6 +582,7 @@ unpack_stage2_initramfs() {
 		cd "$target" || exit 1
 
 		local offset
+		log "INFO" "scanning Stage 2 initramfs image for compressed cpio offset ..."
 		offset=$(find_compressed_cpio_offset "$image_path")
 
 		if [ "$offset" = "0" ]; then
@@ -742,19 +756,32 @@ emergency_shell() {
 	# even Ctrl+C anything, defeating the point of an emergency shell.
 	trap - HUP INT QUIT TERM PIPE
 
-	exec /bin/sh -l
+	# Run the shell with a controlling tty (cttyhack does setsid itself)
+	exec cttyhack /bin/sh -l
 }
 
 # =============================================
 # Permanent Halt
 # =============================================
 
-# Hard stop when emergency shell is disabled (user must hard‑reboot the phone)
+# Hard stop when emergency shell is disabled (user must hard-reboot the phone)
 halt_forever() {
+	log "INFO" "syncing disks ..."
+	sync
 	echo s > /proc/sysrq-trigger 2>/dev/null || true
 
+	log "ERROR" ""
 	log "ERROR" "emergency shell disabled by kernel command line or boot configuration file (rd.stage1.shell=$INITRAMFS_EMERGENCY_SHELL) !"
 	log "ERROR" "CPU Halted ! - hold Volume Down (-) + Power Button for 15 seconds to force reboot"
 
-	halt
+	# Give the logs time to reach the console and kmsg before freezing
+	sleep 1
+
+	halt -f 2>/dev/null
+
+	# Fallback if halt fails or is missing - stop services and hang here
+	killall telnetd udhcpd 2>/dev/null
+	while :; do
+		sleep 3600
+	done
 }
