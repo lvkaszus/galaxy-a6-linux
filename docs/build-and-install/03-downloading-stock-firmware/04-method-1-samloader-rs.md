@@ -131,4 +131,4 @@ galaxy-a6-linux@builder:~/galaxy-a6-linux/build/stock-firmware$
 
 ---
 
-**The firmware is now on disk. Regardless of which method you used to download it, move on now to verifying the downloaded file.**
+**The firmware is now on disk. Skip Method 2 (the next section) and move on to [6. Verifying the Downloaded File](06-verifying-downloaded-file.md).**
