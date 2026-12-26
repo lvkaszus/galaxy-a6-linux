@@ -53,7 +53,7 @@ To be able to disable automatic system updates in the next steps (necessary to p
 
 ## 1.4. Disabling Automatic Android System Updates
 
-This step is an important safeguard - later in the procedure we'll deliberately prompt the phone to check for update availability, but our goal is only to trigger the server registration process, not to actually download and install new software. Disabling automatic updates prevents a situation where the phone starts installing something in the background on its own before we manage to interrupt the process manually.
+This step is an important safeguard - later in the procedure we'll deliberately prompt the phone to check for update availability, but the goal is only to trigger the server registration process, not to actually download and install new software. Disabling automatic updates prevents a situation where the phone starts installing something in the background on its own before we manage to interrupt the process manually.
 
 1. From the main screen of the **Settings** app, go to the **Developer options** section.
 2. Find the **Auto update system** option and tap it to disable automatic system updates.
