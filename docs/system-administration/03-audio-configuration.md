@@ -7,7 +7,7 @@ This phone has no working built-in audio (speakers, microphones, headphone jack)
 Both of these paths are handled by the `galaxy-a6-system` and `galaxy-a6-audio` packages (chapter [10. System Packages](../build-and-install/05-building-linux-system/10-system-packages/01-project-packages-overview.md)). `galaxy-a6-audio` is **optional** - it's not a dependency of `galaxy-a6-base`, so if you didn't install it while building the system, install it now:
 
 ```bash
-sudo pacman -U galaxy-a6-audio-1.0.0-1-any.pkg.tar.zst
+sudo pacman -U galaxy-a6-audio-*-any.pkg.tar.zst
 ```
 
 (or rebuild it from scratch if you don't already have a built file - chapter [4. The base and audio Meta Packages](../build-and-install/05-building-linux-system/10-system-packages/04-base-and-audio-meta-packages.md)).

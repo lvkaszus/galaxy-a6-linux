@@ -35,7 +35,7 @@ You can list this project's own packages with `pacman -Qm` ("foreign" packages, 
 pacman -Qm
 ```
 
-Example output:
+Example output (your version numbers will differ):
 
 ```
 [your-username@galaxy-a6 ~]$ pacman -Qm
