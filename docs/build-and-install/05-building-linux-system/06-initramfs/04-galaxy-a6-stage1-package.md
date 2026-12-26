@@ -10,7 +10,7 @@ The Stage 1 scripts and directory skeleton go into the **`galaxy-a6-stage1`** pa
 
 ```bash
 pkgname=galaxy-a6-stage1
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="Stage 1 initramfs scripts and directory skeleton for the Samsung Galaxy A6 2018"
 arch=('any')
