@@ -19,7 +19,7 @@ The build takes a fraction of a second. Example, correct output:
 ```
 galaxy-a6-linux@builder:~/galaxy-a6-linux$ cd packages/galaxy-a6-stage1
 galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-stage1$ makepkg -f -d
-==> Making package: galaxy-a6-stage1 1.0.0-1 (Sun Dec  6 21:47:10 2026)
+==> Making package: galaxy-a6-stage1 1.0.1-1 (Sat Dec 26 03:20:19 2026)
 ==> WARNING: Skipping dependency checks.
 ==> Retrieving sources...
 ==> Extracting sources...
@@ -39,7 +39,7 @@ galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-stage1$ makepkg -f 
   -> Generating .MTREE file...
   -> Compressing package...
 ==> Leaving fakeroot environment.
-==> Finished making: galaxy-a6-stage1 1.0.0-1 (Sun Dec  6 21:47:11 2026)
+==> Finished making: galaxy-a6-stage1 1.0.1-1 (Sat Dec 26 03:20:20 2026)
 
 galaxy-a6-linux@builder:~/galaxy-a6-linux/packages/galaxy-a6-stage1$ cd ../..
 
@@ -61,29 +61,29 @@ Example, correct output (the most important fields from `pacman -Qip` are shown)
 
 ```
 galaxy-a6-linux@builder:~/galaxy-a6-linux$ bsdtar -tvf out/pacman/galaxy-a6-stage1-*-any.pkg.tar.zst | grep -v "\.\(BUILDINFO\|MTREE\|PKGINFO\)"
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/bin/
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/boot/
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/dev/
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/etc/
--rwxr-xr-x  0 root   root     3889 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/init
--rw-r--r--  0 root   root    23752 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/init_functions
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/lib/
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/proc/
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/run/
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/sbin/
--rw-r--r--  0 root   root     2208 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/stage1_config
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/sys/
-drwxr-xr-x  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/sysroot/
-drwxrwxrwt  0 root   root        0 Dec  6 21:47 usr/lib/galaxy-a6/stage1/root/tmp/
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/stage1/
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/bin/
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/boot/
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/dev/
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/etc/
+-rwxr-xr-x  0 root   root     3889 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/init
+-rw-r--r--  0 root   root    24781 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/init_functions
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/lib/
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/proc/
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/run/
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/sbin/
+-rw-r--r--  0 root   root     2208 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/stage1_config
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/sys/
+drwxr-xr-x  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/sysroot/
+drwxrwxrwt  0 root   root        0 Dec 26 03:20 usr/lib/galaxy-a6/stage1/root/tmp/
 
 galaxy-a6-linux@builder:~/galaxy-a6-linux$ pacman -Qip out/pacman/galaxy-a6-stage1-*-any.pkg.tar.zst
 Name            : galaxy-a6-stage1
-Version         : 1.0.0-1
+Version         : 1.0.1-1
 Description     : Stage 1 initramfs scripts and directory skeleton for the Samsung Galaxy A6 2018
 Architecture    : any
 Licenses        : MIT
