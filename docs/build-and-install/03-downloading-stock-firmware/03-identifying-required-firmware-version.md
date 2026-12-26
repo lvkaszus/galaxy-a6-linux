@@ -15,4 +15,4 @@ Each of the two methods in the following sections has its own way of checking wh
 
 ---
 
-**Now that you know what you're looking for, go to the section corresponding to your chosen method - pick one of the two:**
+**Now that you know what you're looking for, continue with the two download methods. Method 1 (samloader-rs) is the next section, and Method 2 (samfw.com) follows it. Use only the one you prefer and skip the other.**
