@@ -7,7 +7,7 @@ The whole build process, from downloading the factory firmware to the TWRP flash
 In practice, `build/` grows to quite large sizes. Example output of `du -sh */` in this directory after going through the whole documentation:
 
 ```
-[galaxy-a6-linux@builder build]$ du -sh */ | sort -rh
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build$ du -sh */ | sort -rh
 7,7G    stock-firmware/
 3,1G    rootfs/
 1,7G    kernel-pacman/

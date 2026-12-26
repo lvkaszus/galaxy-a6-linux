@@ -95,6 +95,10 @@ With Developer options enabled, we can now unlock the bootloader - this is a req
 
 > ⚠️ **WARNING!**
 >
+> Because of the wipe, the first start after unlocking can take much longer than usual, up to about 10 minutes. Don't interrupt it and don't turn the phone off in the middle. If it still hasn't started after 15 to 20 minutes, boot into the stock Android Recovery (hold **Volume Up (+) + Power**, TWRP isn't installed at this stage yet) and do a factory reset there.
+
+> ⚠️ **WARNING!**
+>
 > If the **OEM Unlocking** option is hidden or grayed out - go to this documentation page: [Working Around a KG State Lock When OEM Unlocking Is Unavailable](../../troubleshooting/01-kg-state-oem-unlock-bypass.md)!
 
 <div class="img-row">
