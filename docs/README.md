@@ -36,10 +36,12 @@ A simplified diagram of this process:
   </div>
 </div>
 
-- **[Build and install](build-and-install/01-cloning-repository.md)**: a full, technical guide to building and installing the system, from identifying the phone to the first boot of Linux.
 - **[About](about.md)**: what this project is, and isn't, and who it's for.
 - **[Architecture](architecture/01-build-and-boot-pipeline.md)**: how the system comes together as a whole, the project's packages, the phone's partition layout, and the layers of the running system.
 - **[Status](status.md)**: what currently works on the phone, and what doesn't yet.
-- **[Roadmap](roadmap.md)**: what's planned for the project's further development.
+- **[Build and install](build-and-install/01-cloning-repository.md)**: a full, technical guide to building and installing the system, from identifying the phone to the first boot of Linux.
+- **[System administration](system-administration/01-overview.md)**: system administration with a focus on how the phone differs from a clean Arch Linux install. It explains exactly what to do in specific cases: updating the project's own packages (the kernel and Stage 1) together with the automatic boot image rebuild, setting up audio over Bluetooth or a USB sound card, changing the Stage 1 configuration without rebuilding the package, etc.
+- **[Troubleshooting](troubleshooting/01-kg-state-oem-unlock-bypass.md)**: fixes for problems you may run into along the way, such as a KG State lock with OEM unlocking unavailable, returning the phone to stock firmware, `adb sideload` failing on a large zip, etc.
 - **[FAQ](faq.md)**: answers to the most frequently asked questions.
+- **[Roadmap](roadmap.md)**: what's planned for the project's further development.
 - **[Credits](credits.md)**: the projects and tools this project is built on.
