@@ -17,12 +17,12 @@ ls -lh ../../out/images/
 Example, correct output:
 
 ```
-[galaxy-a6-linux@builder images]$ ls -lh ../../out/images/
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/images$ ls -lh ../../out/images/
 total 1.5G
 -rw-r--r-- 1 galaxy-a6-linux galaxy-a6-linux  24M Dec  6 22:42 boot.img
 -rw-r--r-- 1 galaxy-a6-linux galaxy-a6-linux 379M Dec  6 23:00 galaxy-a6-rootfs-flash.zip
 -rw-r--r-- 1 galaxy-a6-linux galaxy-a6-linux 3.0G Dec  6 22:41 rootfs.img
-[galaxy-a6-linux@builder images]$
+galaxy-a6-linux@builder:~/galaxy-a6-linux/build/images$
 ```
 
 ---

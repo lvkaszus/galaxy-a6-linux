@@ -120,7 +120,9 @@ What the script does:
 2. **`Write finished, verifying checksum...`**: reading the partition back and computing the `sha256` checksum. **This takes longer than the write itself**, since the script reads the whole 3 GiB. On the computer, `adb` may already look finished at this point, while the phone is still working, so **wait for the message on the phone's screen**, not for the prompt on the computer.
 3. **`Checksum matches - rootfs.img was written correctly.`** and **`Done!`**: the write succeeded, you can reboot the phone.
 
-> ⚠️ **WARNING!** If you see the message **`ERROR: USERDATA checksum does not match rootfs.img from the zip! DO NOT reboot the device - try flashing the zip again.`**, **do NOT reboot the phone!** The message itself doesn't say what caused it - the script only knows that the checksum doesn't match. The cause could be a transfer that was interrupted midway (e.g. an `adb: failed to read command: Success` message somewhere in the middle of the progress), but it's just as possible that the zip file itself is corrupted (e.g. an incomplete or interrupted download/copy of `galaxy-a6-rootfs-flash.zip` on the computer). To try again:
+> 💡 **Important!** The script refuses to start the write if the size of `rootfs.img` is not a multiple of 1 MiB, and stops with `ERROR: rootfs.img size is not a multiple of 1 MiB! Aborting before writing anything.` An image built as described in chapter 10 of the rootfs part always meets this condition, because its size is set in MiB.
+
+> ⚠️ **WARNING!** If you see the message **`ERROR: USERDATA checksum does not match rootfs.img from the zip! DO NOT reboot the device - try flashing the zip again.`**, **do NOT reboot the phone!** The message itself doesn't say what caused it and the script only knows that the checksum doesn't match. Just before it, the script prints both checksums, `Expected checksum:` (from the zip) and `Actual checksum:` (read back from the partition). One possible cause is that `rootfs.img.sha256` in the zip comes from a different `rootfs.img` than the one in `rootfs.img.gz`, for example when you rebuilt the image after computing the checksum (see section [1.5](../05-building-linux-system/12-twrp-flashable-zip/01-preparing-files.md#15-checksum-of-rootfsimg) of the TWRP flashable zip chapter). Another is a transfer that was interrupted midway (e.g. an `adb: failed to read command: Success` message somewhere in the middle of the progress). To try again:
 >
 > 1. Go back to the TWRP main screen and start **ADB Sideload** again (section 4.6), then send the zip again (section 4.7).
 > 2. If that doesn't help, or `adb devices` doesn't see the phone in the `sideload` state at all, kill and restart the ADB daemon, then check the device list again:
@@ -131,7 +133,7 @@ What the script does:
 > ```
 >
 > and only then send the zip again (section 4.7).
-> 3. If the error keeps happening on subsequent attempts, check the integrity of the zip file itself on the computer:
+> 3. If the error keeps happening, check the zip on the computer:
 >
 > ```bash
 > unzip -t out/images/galaxy-a6-rootfs-flash.zip
